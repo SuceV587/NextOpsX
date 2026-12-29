@@ -6,17 +6,17 @@ import (
 	"nextopsx/i18n"
 	hoststore "nextopsx/store/hosts"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/state"
 )
 
 // Tree builds the folder/host tree and reports selection.
-func Tree(c *ui.Context, a *workspace.State) {
+func Tree(c *ui.Context, a *state.State) {
 	ui.Tree(c, func() {
 		buildNodes(c, a, a.Roots)
 	})
 }
 
-func buildNodes(c *ui.Context, a *workspace.State, nodes []hoststore.TreeNode) {
+func buildNodes(c *ui.Context, a *state.State, nodes []hoststore.TreeNode) {
 	for i := range nodes {
 		n := &nodes[i]
 		isFolder := n.NodeType == "folder"
@@ -66,7 +66,7 @@ func hostTreeIcon(c *ui.Context, n *hoststore.TreeNode) {
 	}
 }
 
-func folderMenu(m *ui.Menu, a *workspace.State, n *hoststore.TreeNode) {
+func folderMenu(m *ui.Menu, a *state.State, n *hoststore.TreeNode) {
 	if m.Item(i18n.T("hosts.menu.newAssetHere")).Chosen() {
 		a.Select(n)
 		a.OpenNewHostForm()
@@ -91,7 +91,7 @@ func folderMenu(m *ui.Menu, a *workspace.State, n *hoststore.TreeNode) {
 	}
 }
 
-func hostMenu(m *ui.Menu, a *workspace.State, n *hoststore.TreeNode) {
+func hostMenu(m *ui.Menu, a *state.State, n *hoststore.TreeNode) {
 	if a.IsSSHProtocol(n.Protocol) {
 		if m.Item(i18n.T("hosts.menu.openTerminal")).Chosen() {
 			a.OpenAsset(n)

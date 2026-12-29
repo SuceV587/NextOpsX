@@ -7,8 +7,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
 func TestSessionTabsSurviveAssetSwitch(t *testing.T) {
@@ -18,15 +18,15 @@ func TestSessionTabsSurviveAssetSwitch(t *testing.T) {
 	}
 	defer term.Close()
 
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Roots = []hoststore.TreeNode{
 		{ID: "h1", Name: "first", NodeType: "host", Protocol: "ssh",
 			Addr: "10.0.0.5", Port: 22, User: "ops"},
 		{ID: "h2", Name: "other", NodeType: "host", Protocol: "ssh",
 			Addr: "10.0.0.6", Port: 22, User: "ops"},
 	}
-	a.Sessions = []*workspace.TerminalSession{{
-		HostID: "h1", Protocol: "ssh", Status: workspace.TerminalLive, Term: term,
+	a.Sessions = []*state.TerminalSession{{
+		HostID: "h1", Protocol: "ssh", Status: state.TerminalLive, Term: term,
 	}}
 	a.ActiveSessionID = "h1"
 	a.Term = term
@@ -34,7 +34,7 @@ func TestSessionTabsSurviveAssetSwitch(t *testing.T) {
 	a.Selected = &a.Roots[1]
 	a.Tabs = []string{"h1"}
 
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("first") {
 		t.Fatalf("session tab missing: %q", tt.Texts())
 	}
@@ -51,8 +51,8 @@ func TestSessionTabsSurviveAssetSwitch(t *testing.T) {
 		t.Fatalf("activating tab: selected=%v active=%q", a.Selected, a.ActiveSessionID)
 	}
 
-	a.Sessions = append(a.Sessions, &workspace.TerminalSession{
-		HostID: "h2", Protocol: "ssh", Status: workspace.TerminalConnecting,
+	a.Sessions = append(a.Sessions, &state.TerminalSession{
+		HostID: "h2", Protocol: "ssh", Status: state.TerminalConnecting,
 	})
 	a.Tabs = append(a.Tabs, "h2")
 	tt.Frame()

@@ -178,8 +178,7 @@ The hook lives in `.githooks/commit-msg`; ordinary commits are unaffected. Use `
 
 ```text
 cmd/nextopsx       Composition root: window, menu, tray, icons
-ui/workspace       UI state and actions (view model); no rendering or direct I/O
-ui/views           Window shell and feature panels
+ui/shell           Window shell: composition root, tabs, theme application, protocol routing
 ui/views/ai        AI operations panel
 ui/views/db        Database workbench
 ui/views/redis     Redis panel
@@ -189,12 +188,13 @@ ui/views/hosts     Asset tree, forms, welcome page
 ui/views/terminal  Terminal completion and command history panel
 ui/views/winrm     WinRM console
 ui/views/settings  Settings sections
-ui/views/result    Shared result grid
-ui/markdown        Native Markdown rendering
-ui/ansi            ANSI SGR parsing and terminal colors
-ui/style           UI scaling
-ui/widgets         Shared status text and terminal output
-ui/assets          Embedded icons
+ui/state           UI state and actions (view model); no rendering or direct I/O
+ui/components      Shared controls: status text, icon buttons, terminal output, result grid
+ui/primitives/markdown  Native Markdown rendering
+ui/primitives/ansi      ANSI SGR parsing
+ui/primitives/text      Text truncation and live output tailing
+ui/theme           Theme, UI scale and terminal palette
+ui/assets          Embedded icons (icons/ UI glyphs, protocols/ protocol and brand icons)
 i18n               zh-CN / en-US string catalogs
 service/backend    Composition root for feature services
 service/hosts      Assets, folders, connection tests

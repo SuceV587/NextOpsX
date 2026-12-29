@@ -7,16 +7,16 @@ import (
 
 	"nextopsx/i18n"
 	snippetsstore "nextopsx/store/snippets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // snippetsSettings is the command snippet library section of settings.
-func snippetsSettings(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func snippetsSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Fill().MinWidth(0).Children(func() {
 		ui.Row(c).Padding(8, 14).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, i18n.Tf("snippets.count", len(a.Snippets.Items))).
-				FontSize(style.FontSize(13)).Bold()
+				FontSize(theme.FontSize(13)).Bold()
 			ui.Spacer(c)
 			ui.PrimaryButton(c, i18n.T("snippets.new")).OnClick(a.OpenNewSnippet)
 		})
@@ -29,7 +29,7 @@ func snippetsSettings(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	snippetsDeleteDialog(c, a)
 }
 
-func snippetsList(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func snippetsList(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Width(340).FillHeight().Background(t.Surface).
 		Border(1, t.Border).Children(func() {
 		ui.Row(c).Padding(6, 10).Children(func() {
@@ -39,7 +39,7 @@ func snippetsList(c *ui.Context, a *workspace.State, t *ui.Theme) {
 		})
 		ui.Divider(c)
 		if a.Snippets.Err != "" {
-			ui.Text(c, a.Snippets.Err).FontSize(style.FontSize(12)).TextColor(t.Danger).
+			ui.Text(c, a.Snippets.Err).FontSize(theme.FontSize(12)).TextColor(t.Danger).
 				Padding(6, 10).Wrap()
 		}
 		items := filterSnippets(a.Snippets.Items, a.Snippets.Query)
@@ -47,16 +47,16 @@ func snippetsList(c *ui.Context, a *workspace.State, t *ui.Theme) {
 		case a.Snippets.Loading && len(a.Snippets.Items) == 0:
 			ui.Row(c).Padding(16).Center().Children(func() {
 				ui.Spinner(c)
-				ui.Text(c, i18n.T("snippets.title")).FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.T("snippets.title")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 			})
 		case len(items) == 0:
 			ui.Column(c).Padding(16).Gap(6).Children(func() {
 				if len(a.Snippets.Items) == 0 {
-					ui.Text(c, i18n.T("snippets.emptyTitle")).FontSize(style.FontSize(13)).TextColor(t.TextMuted)
-					ui.Text(c, i18n.T("snippets.emptyHint")).FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+					ui.Text(c, i18n.T("snippets.emptyTitle")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+					ui.Text(c, i18n.T("snippets.emptyHint")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 					return
 				}
-				ui.Text(c, i18n.T("snippets.picker.empty")).FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.T("snippets.picker.empty")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 			})
 		default:
 			ui.Scroll(c).Grow(1).Children(func() {
@@ -69,7 +69,7 @@ func snippetsList(c *ui.Context, a *workspace.State, t *ui.Theme) {
 						}
 						if g != group {
 							group = g
-							ui.Text(c, g).FontSize(style.FontSize(11)).TextColor(t.TextMuted).
+							ui.Text(c, g).FontSize(theme.FontSize(11)).TextColor(t.TextMuted).
 								Padding(6, 8, 2, 10)
 						}
 						snippetListRow(c, a, s, t)
@@ -80,7 +80,7 @@ func snippetsList(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func snippetListRow(c *ui.Context, a *workspace.State, s snippetsstore.Snippet, t *ui.Theme) {
+func snippetListRow(c *ui.Context, a *state.State, s snippetsstore.Snippet, t *ui.Theme) {
 	row := ui.Row(c).Padding(6, 10).Radius(6).Gap(8).AlignItems(ui.Center)
 	if s.ID == a.Snippets.Selected {
 		row = row.Background(t.SurfaceHover)
@@ -88,17 +88,17 @@ func snippetListRow(c *ui.Context, a *workspace.State, s snippetsstore.Snippet, 
 	row.OnClick(func() { a.SelectSnippet(s.ID) })
 	row.Children(func() {
 		ui.Column(c).Grow(1).Gap(1).Children(func() {
-			ui.Text(c, s.Name).FontSize(style.FontSize(13)).Bold().SingleLine()
-			ui.Text(c, s.Command).Font("monospace").FontSize(style.FontSize(11)).
+			ui.Text(c, s.Name).FontSize(theme.FontSize(13)).Bold().SingleLine()
+			ui.Text(c, s.Command).Font("monospace").FontSize(theme.FontSize(11)).
 				TextColor(t.TextMuted).SingleLine()
 		})
 	})
 }
 
-func snippetsEditor(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func snippetsEditor(c *ui.Context, a *state.State, t *ui.Theme) {
 	if !a.Snippets.Editing {
 		ui.Column(c).Grow(1).FillHeight().Padding(24).Center().Children(func() {
-			ui.Text(c, i18n.T("snippets.selectHint")).FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("snippets.selectHint")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 		})
 		return
 	}
@@ -109,15 +109,15 @@ func snippetsEditor(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	}
 	ui.Column(c).Grow(1).FillHeight().MinWidth(0).Padding(10, 14).Gap(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(style.FontSize(15)).Bold()
+			ui.Text(c, title).FontSize(theme.FontSize(15)).Bold()
 			ui.Spacer(c)
 			if draft.ID != "" {
-				ui.Button(c, i18n.T("snippets.delete")).FontSize(style.FontSize(12)).
+				ui.Button(c, i18n.T("snippets.delete")).FontSize(theme.FontSize(12)).
 					OnClick(func() { a.OpenDeleteSnippet(draft.ID) })
 			}
-			ui.Button(c, i18n.T("snippets.cancel")).FontSize(style.FontSize(12)).
+			ui.Button(c, i18n.T("snippets.cancel")).FontSize(theme.FontSize(12)).
 				OnClick(a.CancelSnippetEdit)
-			ui.PrimaryButton(c, i18n.T("snippets.save")).FontSize(style.FontSize(12)).
+			ui.PrimaryButton(c, i18n.T("snippets.save")).FontSize(theme.FontSize(12)).
 				OnClick(a.SaveSnippet)
 		})
 		ui.Divider(c)
@@ -136,24 +136,24 @@ func snippetsEditor(c *ui.Context, a *workspace.State, t *ui.Theme) {
 				snippetField(c, i18n.T("snippets.field.command"), func() {
 					c.Key("snippet-command")
 					ui.TextArea(c, &draft.Command).Lines(4, 12).Font("monospace").
-						FontSize(style.FontSize(12))
+						FontSize(theme.FontSize(12))
 				})
 				snippetField(c, i18n.T("snippets.field.description"), func() {
 					c.Key("snippet-description")
 					ui.TextInput(c, &draft.Description).
 						Placeholder(i18n.T("snippets.field.descriptionPlaceholder"))
 				})
-				ui.Text(c, i18n.T("snippets.variables")).FontSize(style.FontSize(11)).
+				ui.Text(c, i18n.T("snippets.variables")).FontSize(theme.FontSize(11)).
 					TextColor(t.TextMuted).Wrap()
 				if a.Selected != nil && a.Selected.NodeType == "host" &&
 					strings.TrimSpace(draft.Command) != "" {
 					ui.Text(c, i18n.Tf("snippets.preview",
 						a.ResolveSnippetCommand(draft.Command))).
-						Font("monospace").FontSize(style.FontSize(11)).
+						Font("monospace").FontSize(theme.FontSize(11)).
 						TextColor(t.TextMuted).Wrap()
 				}
 				if a.Snippets.DraftErr != "" {
-					ui.Text(c, a.Snippets.DraftErr).FontSize(style.FontSize(12)).TextColor(t.Danger).Wrap()
+					ui.Text(c, a.Snippets.DraftErr).FontSize(theme.FontSize(12)).TextColor(t.Danger).Wrap()
 				}
 			})
 		})
@@ -162,12 +162,12 @@ func snippetsEditor(c *ui.Context, a *workspace.State, t *ui.Theme) {
 
 func snippetField(c *ui.Context, label string, control func()) {
 	ui.Column(c).Gap(3).Children(func() {
-		ui.Text(c, label).FontSize(style.FontSize(12)).TextColor(c.Theme().TextMuted)
+		ui.Text(c, label).FontSize(theme.FontSize(12)).TextColor(c.Theme().TextMuted)
 		control()
 	})
 }
 
-func snippetsDeleteDialog(c *ui.Context, a *workspace.State) {
+func snippetsDeleteDialog(c *ui.Context, a *state.State) {
 	if a.Snippets.ConfirmDelete == "" {
 		return
 	}

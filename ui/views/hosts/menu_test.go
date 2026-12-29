@@ -7,12 +7,12 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
 func TestHostTreeNestsChildren(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	rootOpen, childOpen := true, true
 	a.Open = map[string]*bool{"root": &rootOpen, "child": &childOpen}
 	a.Roots = []hoststore.TreeNode{{
@@ -22,7 +22,7 @@ func TestHostTreeNestsChildren(t *testing.T) {
 			ParentID: "root",
 		}},
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	rootRect, ok := tt.Find("prod")
 	if !ok {
 		t.Fatal("root not found")
@@ -37,11 +37,11 @@ func TestHostTreeNestsChildren(t *testing.T) {
 }
 
 func TestFolderContextMenu(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	open := true
 	a.Open = map[string]*bool{"f1": &open}
 	a.Roots = []hoststore.TreeNode{{ID: "f1", Name: "prod", NodeType: "folder"}}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if err := tt.RightClick("prod"); err != nil {
 		t.Fatal(err)
 	}
@@ -58,12 +58,12 @@ func TestFolderContextMenu(t *testing.T) {
 }
 
 func TestHostContextMenu(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Roots = []hoststore.TreeNode{{
 		ID: "h1", Name: "web-01", NodeType: "host",
 		Addr: "10.0.0.5", Port: 22, User: "root", Protocol: "ssh",
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if err := tt.RightClick("web-01"); err != nil {
 		t.Fatal(err)
 	}
@@ -83,21 +83,21 @@ func TestWorkbenchHostContextMenu(t *testing.T) {
 	cases := []struct {
 		protocol string
 		item     string
-		attached func(*workspace.State) string
+		attached func(*state.State) string
 	}{
-		{"mysql", "连接数据库", func(a *workspace.State) string { return a.DB.HostID }},
-		{"redis", "连接", func(a *workspace.State) string { return a.Redis.HostID }},
-		{"elasticsearch", "连接", func(a *workspace.State) string { return a.ES.HostID }},
-		{"winrm", "打开 WinRM 终端", func(a *workspace.State) string { return a.WinRM.HostID }},
+		{"mysql", "连接数据库", func(a *state.State) string { return a.DB.HostID }},
+		{"redis", "连接", func(a *state.State) string { return a.Redis.HostID }},
+		{"elasticsearch", "连接", func(a *state.State) string { return a.ES.HostID }},
+		{"winrm", "打开 WinRM 终端", func(a *state.State) string { return a.WinRM.HostID }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.protocol, func(t *testing.T) {
-			a := &workspace.State{}
+			a := &state.State{}
 			a.Roots = []hoststore.TreeNode{{
 				ID: "h1", Name: "svc", NodeType: "host",
 				Addr: "10.0.0.9", Port: 3306, User: "root", Protocol: tc.protocol,
 			}}
-			tt := ui.NewTester(views.Shell(a), 1000, 700)
+			tt := ui.NewTester(shell.Shell(a), 1000, 700)
 			if err := tt.RightClick("svc"); err != nil {
 				t.Fatal(err)
 			}
@@ -119,8 +119,8 @@ func TestWorkbenchHostContextMenu(t *testing.T) {
 }
 
 func TestSidebarContextMenu(t *testing.T) {
-	a := &workspace.State{}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	a := &state.State{}
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	tt.RightClickAt(100, 400)
 	want := []string{"新建资产", "新建目录", "-", "刷新"}
 	if got := tt.Menu(); !slices.Equal(got, want) {

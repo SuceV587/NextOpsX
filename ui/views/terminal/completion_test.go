@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 	"nextopsx/ui/views/terminal"
-	"nextopsx/ui/workspace"
 )
 
 type completionTestConn struct {
@@ -52,7 +52,7 @@ func (c *completionTestConn) String() string {
 
 func TestTerminalWithCompletionKeepsFocus(t *testing.T) {
 	conn := newCompletionTestConn()
-	a := &workspace.State{}
+	a := &state.State{}
 	term, err := mygoterm.New(mygoterm.Options{
 		Conn: conn, OnKey: a.HandleTermKey,
 	})
@@ -63,9 +63,9 @@ func TestTerminalWithCompletionKeepsFocus(t *testing.T) {
 	a.Term = term
 	a.TermHostID = "h1"
 	a.Selected = &hoststore.TreeNode{ID: "h1", NodeType: "host"}
-	a.Completion = workspace.CompletionState{
+	a.Completion = state.CompletionState{
 		Open: true, Buffer: "free", Selected: 0,
-		Items: []workspace.CommandItem{
+		Items: []state.CommandItem{
 			{Command: "free -h", HistoryID: "h1"},
 			{Command: "df -h", HistoryID: "h2"},
 		},
@@ -83,7 +83,7 @@ func TestTerminalWithCompletionKeepsFocus(t *testing.T) {
 
 func TestTerminalOnKeyDrivesCompletion(t *testing.T) {
 	conn := newCompletionTestConn()
-	a := &workspace.State{}
+	a := &state.State{}
 	term, err := mygoterm.New(mygoterm.Options{
 		Conn: conn, OnKey: a.HandleTermKey,
 	})
@@ -94,9 +94,9 @@ func TestTerminalOnKeyDrivesCompletion(t *testing.T) {
 	a.Term = term
 	a.TermHostID = "h1"
 	a.Selected = &hoststore.TreeNode{ID: "h1", NodeType: "host"}
-	a.Completion = workspace.CompletionState{
+	a.Completion = state.CompletionState{
 		Open: true, Buffer: "free", Selected: 0,
-		Items: []workspace.CommandItem{
+		Items: []state.CommandItem{
 			{Command: "free -h", HistoryID: "h1"},
 			{Command: "df -h", HistoryID: "h2"},
 		},
@@ -119,9 +119,9 @@ func TestTerminalOnKeyDrivesCompletion(t *testing.T) {
 		t.Fatalf("escape did not close: %+v", a.Completion)
 	}
 
-	a.Completion = workspace.CompletionState{
+	a.Completion = state.CompletionState{
 		Open: true, Buffer: "free", Selected: 0,
-		Items: []workspace.CommandItem{{Command: "free -h", HistoryID: "h1"}},
+		Items: []state.CommandItem{{Command: "free -h", HistoryID: "h1"}},
 	}
 	tt.Key(0, ui.KeyTab)
 	deadline := time.Now().Add(2 * time.Second)
@@ -138,7 +138,7 @@ func TestTerminalOnKeyDrivesCompletion(t *testing.T) {
 
 func TestDrawerShortcutsDoNotDoubleToggle(t *testing.T) {
 	conn := newCompletionTestConn()
-	a := &workspace.State{}
+	a := &state.State{}
 	term, err := mygoterm.New(mygoterm.Options{
 		Conn: conn, OnKey: a.HandleTermKey,
 	})
@@ -149,12 +149,12 @@ func TestDrawerShortcutsDoNotDoubleToggle(t *testing.T) {
 	a.Term = term
 	a.TermHostID = "h1"
 	a.Selected = &hoststore.TreeNode{ID: "h1", NodeType: "host", Protocol: "ssh"}
-	a.SFTP = workspace.SFTPState{HostID: "h1"}
-	a.Completion = workspace.CompletionState{
+	a.SFTP = state.SFTPState{HostID: "h1"}
+	a.Completion = state.CompletionState{
 		Open: true, Buffer: "free", Selected: 0,
-		Items: []workspace.CommandItem{{Command: "free -h", HistoryID: "h1"}},
+		Items: []state.CommandItem{{Command: "free -h", HistoryID: "h1"}},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	tt.Frame()
 	tt.Frame() // the terminal takes the keyboard
 
@@ -170,7 +170,7 @@ func TestDrawerShortcutsDoNotDoubleToggle(t *testing.T) {
 
 func TestCompletionPastesMultiLine(t *testing.T) {
 	conn := newCompletionTestConn()
-	a := &workspace.State{}
+	a := &state.State{}
 	term, err := mygoterm.New(mygoterm.Options{
 		Conn: conn, OnKey: a.HandleTermKey,
 	})
@@ -182,9 +182,9 @@ func TestCompletionPastesMultiLine(t *testing.T) {
 	a.Term = term
 	a.TermHostID = "h1"
 	a.Selected = &hoststore.TreeNode{ID: "h1", NodeType: "host", Protocol: "ssh"}
-	a.Completion = workspace.CompletionState{
+	a.Completion = state.CompletionState{
 		Open: true, Buffer: "run", Selected: 0,
-		Items: []workspace.CommandItem{{
+		Items: []state.CommandItem{{
 			Command: "echo one\necho two", HistoryID: "h1",
 		}},
 	}

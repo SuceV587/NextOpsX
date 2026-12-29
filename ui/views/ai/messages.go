@@ -7,9 +7,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	convstore "nextopsx/store/conversations"
-	"nextopsx/ui/markdown"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/primitives/markdown"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // aiToolCall is the JSON shape persisted in Message.ToolCalls.
@@ -19,7 +19,7 @@ type aiToolCall struct {
 	Arguments string `json:"arguments"`
 }
 
-func aiMessage(c *ui.Context, a *workspace.State, i int, t *ui.Theme) {
+func aiMessage(c *ui.Context, a *state.State, i int, t *ui.Theme) {
 	msg := a.AI.Messages[i]
 	switch msg.Role {
 	case "user":
@@ -47,7 +47,7 @@ func aiMessage(c *ui.Context, a *workspace.State, i int, t *ui.Theme) {
 			// A pending command still needs the approval card. Once approved,
 			// auto-approved or rejected, the command and its output become one
 			// terminal bubble instead.
-			if status == workspace.AIStatusPending {
+			if status == state.AIStatusPending {
 				commandCard(c, a, cmd, cmd.Command, status, true, t)
 				return
 			}
@@ -88,7 +88,7 @@ func aiUserBubble(c *ui.Context, text string, t *ui.Theme) {
 		ui.Row(c).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).MaxWidth(560).AlignItems(ui.Stretch).Padding(8, 10).Radius(8).
 				Background(t.Accent).Children(func() {
-				ui.Text(c, text).TextColor(t.AccentText).FontSize(style.FontSize(13)).Wrap()
+				ui.Text(c, text).TextColor(t.AccentText).FontSize(theme.FontSize(13)).Wrap()
 			})
 		})
 		ui.Row(c).Justify(ui.End).Children(func() {
@@ -122,7 +122,7 @@ func parseAIToolCalls(raw string) []aiToolCall {
 	return calls
 }
 
-func parseAICommand(args string) *workspace.CommandSuggestion {
+func parseAICommand(args string) *state.CommandSuggestion {
 	var v struct {
 		Command string `json:"command"`
 		SQL     string `json:"sql"`
@@ -138,11 +138,11 @@ func parseAICommand(args string) *workspace.CommandSuggestion {
 	if command == "" {
 		return nil
 	}
-	return &workspace.CommandSuggestion{Command: command, Why: v.Why}
+	return &state.CommandSuggestion{Command: command, Why: v.Why}
 }
 
-func parseAIPlan(args string) *workspace.PlanSuggestion {
-	var v workspace.PlanSuggestion
+func parseAIPlan(args string) *state.PlanSuggestion {
+	var v state.PlanSuggestion
 	if json.Unmarshal([]byte(args), &v) != nil || (v.Goal == "" && len(v.Steps) == 0) {
 		return nil
 	}
@@ -152,17 +152,17 @@ func parseAIPlan(args string) *workspace.PlanSuggestion {
 func aiToolStatus(msgs []convstore.Message, i int, callID string) string {
 	tool, ok := aiToolMessageForCall(msgs, i, callID)
 	if !ok {
-		return workspace.AIStatusPending
+		return state.AIStatusPending
 	}
 	switch tool.ApprovalStatus {
-	case workspace.AIStatusRejected:
-		return workspace.AIStatusRejected
-	case workspace.AIStatusAuto:
-		return workspace.AIStatusAuto
-	case workspace.AIStatusPlan:
-		return workspace.AIStatusPlan
+	case state.AIStatusRejected:
+		return state.AIStatusRejected
+	case state.AIStatusAuto:
+		return state.AIStatusAuto
+	case state.AIStatusPlan:
+		return state.AIStatusPlan
 	default:
-		return workspace.AIStatusApproved
+		return state.AIStatusApproved
 	}
 }
 
@@ -201,7 +201,7 @@ func aiToolHandledByCall(msgs []convstore.Message, i int) bool {
 	if call.ID != msgs[i].ToolCallID || parseAICommand(call.Arguments) == nil {
 		return false
 	}
-	return aiToolStatus(msgs, i-1, call.ID) != workspace.AIStatusPending
+	return aiToolStatus(msgs, i-1, call.ID) != state.AIStatusPending
 }
 
 func countOutputLines(s string) int {

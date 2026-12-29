@@ -9,13 +9,13 @@ import (
 	historystore "nextopsx/store/history"
 	hoststore "nextopsx/store/hosts"
 	snippetsstore "nextopsx/store/snippets"
+	"nextopsx/ui/state"
 	"nextopsx/ui/views/terminal"
-	"nextopsx/ui/workspace"
 )
 
-func snippetsTestApp() *workspace.State {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsSnippets
+func snippetsTestApp() *state.State {
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsSnippets
 	a.Selected = &hoststore.TreeNode{
 		ID: "h1", NodeType: "host", Name: "web-01", Addr: "10.0.0.5", User: "ops", Port: 22, Protocol: "ssh",
 	}
@@ -88,13 +88,13 @@ func TestCommandBubbleFilterTabs(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) { terminal.SnippetPicker(c, a, c.Theme()) }, 600, 780)
 	tt.Frame()
 
-	a.Snippets.PickerTab = workspace.PickerTabFavorites
+	a.Snippets.PickerTab = state.PickerTabFavorites
 	tt.Frame()
 	if !tt.HasText("df -h") || !tt.HasText("当前用户") || tt.HasText("free -h") {
 		t.Fatalf("favorites tab = %q", tt.Texts())
 	}
 
-	a.Snippets.PickerTab = workspace.PickerTabHistory
+	a.Snippets.PickerTab = state.PickerTabHistory
 	tt.Frame()
 	if !tt.HasText("free -h") || !tt.HasText("df -h") || tt.HasText("当前用户") {
 		t.Fatalf("history tab = %q", tt.Texts())
@@ -111,7 +111,7 @@ func TestCompletionBubbleRendersMergedItems(t *testing.T) {
 		{ID: "h1", Command: "df -h", ExitCode: &code, Output: "ok", Ts: 1700000000},
 		{ID: "h2", Command: "free -h", Ts: 1700000001},
 	}
-	a.Completion = workspace.CompletionState{
+	a.Completion = state.CompletionState{
 		Open: true, Items: a.CommandItems(), Selected: 0,
 	}
 	tt := ui.NewTester(func(c *ui.Context) {

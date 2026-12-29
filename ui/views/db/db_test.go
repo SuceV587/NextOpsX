@@ -8,12 +8,12 @@ import (
 
 	"nextopsx/domain/dbexec"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func dbViewTestApp() *workspace.State {
-	a := &workspace.State{}
+func dbViewTestApp() *state.State {
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{
 		ID: "db1", Name: "mysql-01", NodeType: "host", Protocol: "mysql",
 		Addr: "10.0.0.9", Port: 3306, User: "root",
@@ -27,14 +27,14 @@ func dbViewTestApp() *workspace.State {
 			{Name: "id", DataType: "int"},
 		}},
 	}}
-	a.DB = workspace.DBState{
+	a.DB = state.DBState{
 		HostID: "db1", HostName: "mysql-01", Protocol: "mysql",
 		Schema: schema, Open: map[string]*bool{}, Split: 190,
 	}
 	*a.DBTreeOpen("table") = true
 	*a.DBTreeOpen("view") = true
 	for _, tb := range schema.Tables {
-		*a.DBTreeOpen(workspace.DBTableKey(tb)) = true
+		*a.DBTreeOpen(state.DBTableKey(tb)) = true
 	}
 	a.NewDBQueryTab()
 	tab := a.DB.Tabs[0]
@@ -48,7 +48,7 @@ func dbViewTestApp() *workspace.State {
 
 func TestDBWorkbenchRenders(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	for _, want := range []string{
 		"智能运维", "mysql-01", "对象", "表 (1)", "视图 (1)",
 		"users", "v_users", "id : int", "执行", "+",
@@ -62,7 +62,7 @@ func TestDBWorkbenchRenders(t *testing.T) {
 
 func TestDBObjectHeaderIcons(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	title, ok := tt.Find("对象")
 	if !ok {
 		t.Fatalf("object header not found: %q", tt.Texts())
@@ -87,7 +87,7 @@ func TestDBObjectHeaderIcons(t *testing.T) {
 
 func TestDBTableContextMenuExports(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if err := tt.RightClick("users"); err != nil {
 		t.Fatal(err)
 	}
@@ -98,14 +98,14 @@ func TestDBTableContextMenuExports(t *testing.T) {
 		t.Fatal(err)
 	}
 	tab := a.ActiveDBTab()
-	if tab == nil || tab.Kind != workspace.DBTabTable || tab.TableName != "users" {
+	if tab == nil || tab.Kind != state.DBTabTable || tab.TableName != "users" {
 		t.Fatalf("table tab not opened: %+v", tab)
 	}
 }
 
 func TestDBResultContextMenuExports(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if err := tt.RightClick("alice"); err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func menuHas(menu []string, want string) bool {
 
 func TestDBWorkbenchNewQuery(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if err := tt.Click("+"); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestDBWorkbenchNewQuery(t *testing.T) {
 func TestDBTruncatedIndicator(t *testing.T) {
 	a := dbViewTestApp()
 	a.DB.Tabs[0].Result.Truncated = true
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if !tt.HasText("结果已截断") {
 		t.Fatalf("truncated indicator missing: %q", tt.Texts())
 	}
@@ -162,7 +162,7 @@ func TestDBTableTabRenders(t *testing.T) {
 		Columns: []string{"id", "name"},
 		Rows:    [][]any{{int64(1), "alice"}},
 	}
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	for _, want := range []string{
 		"users", "共 3 行", "第 1 / 1 页", "上一页", "下一页", "刷新", "alice",
 	} {
@@ -176,17 +176,17 @@ func TestDBTableTabRenders(t *testing.T) {
 }
 
 func TestDBEmptySchemaHint(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{
 		ID: "s1", Name: "sqlite", NodeType: "host", Protocol: "sqlite",
 		Params: map[string]any{"filePath": "/tmp/empty.db"},
 	}
-	a.DB = workspace.DBState{
+	a.DB = state.DBState{
 		HostID: "s1", HostName: "sqlite", Protocol: "sqlite",
 		Schema: &dbexec.Schema{}, Open: map[string]*bool{}, Split: 190,
 	}
 	a.NewDBQueryTab()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if !tt.HasText("没有可浏览的表或视图") {
 		t.Fatalf("empty schema hint missing: %q", tt.Texts())
 	}
@@ -195,7 +195,7 @@ func TestDBEmptySchemaHint(t *testing.T) {
 func TestDBObjectTreeFilter(t *testing.T) {
 	a := dbViewTestApp()
 	a.DB.Filter = "v_"
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if !tt.HasText("v_users") {
 		t.Fatalf("filtered view missing: %q", tt.Texts())
 	}
@@ -234,7 +234,7 @@ func TestDBTablePagerInsideWindow(t *testing.T) {
 	tab.Result = &dbexec.Result{Columns: cols, Rows: [][]any{row}}
 
 	const width = 1100.0
-	tt := ui.NewTester(views.Shell(a), int(width), 800)
+	tt := ui.NewTester(shell.Shell(a), int(width), 800)
 	for _, label := range []string{"上一页", "下一页", "刷新"} {
 		r, ok := tt.Find(label)
 		if !ok {
@@ -248,7 +248,7 @@ func TestDBTablePagerInsideWindow(t *testing.T) {
 
 func TestDBTabCloseButton(t *testing.T) {
 	a := dbViewTestApp()
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	if err := tt.Click("+"); err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestDBTableHorizontalScrollWithNoRows(t *testing.T) {
 		cols[i] = fmt.Sprintf("column_%02d", i)
 	}
 	tab.Result = &dbexec.Result{Columns: cols} // no rows
-	tt := ui.NewTester(views.Shell(a), 1100, 800)
+	tt := ui.NewTester(shell.Shell(a), 1100, 800)
 	before, ok := tt.Find("column_00")
 	if !ok {
 		t.Fatal("first column not found")

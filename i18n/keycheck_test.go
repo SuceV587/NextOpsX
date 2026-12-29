@@ -16,9 +16,7 @@ import (
 // It catches typos and forgotten translations before they reach the screen.
 func TestSourceKeysRegistered(t *testing.T) {
 	roots := []string{
-		filepath.Join("..", "ui", "views"),
-		filepath.Join("..", "ui", "workspace"),
-		filepath.Join("..", "ui", "widgets"),
+		filepath.Join("..", "ui"),
 		filepath.Join("..", "cmd", "nextopsx", "main.go"),
 	}
 	fset := token.NewFileSet()

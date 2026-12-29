@@ -9,12 +9,12 @@ import (
 	configstore "nextopsx/store/config"
 	convstore "nextopsx/store/conversations"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func aiTestApp() *workspace.State {
-	a := &workspace.State{Layout: workspace.LayoutState{AIOpen: true, AIHeight: 320}}
+func aiTestApp() *state.State {
+	a := &state.State{Layout: state.LayoutState{AIOpen: true, AIHeight: 320}}
 	a.Selected = &hoststore.TreeNode{
 		ID: "h1", Name: "web-01", NodeType: "host",
 		Addr: "10.0.0.5", Port: 22, User: "ops", Protocol: "ssh",
@@ -26,7 +26,7 @@ func aiTestApp() *workspace.State {
 
 func TestAIPanelUnconfigured(t *testing.T) {
 	a := aiTestApp()
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("尚未配置 AI") {
 		t.Fatalf("unconfigured hint missing: %q", tt.Texts())
 	}
@@ -43,7 +43,7 @@ func TestAIPanelRendersMessagesAndMarkdown(t *testing.T) {
 		{ID: "m1", Role: "user", Content: "检查磁盘"},
 		{ID: "m2", Role: "assistant", Content: "# 磁盘\n\n**正常**，`/dev` 充足\n\n- 第一项\n- 第二项"},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	for _, want := range []string{"检查磁盘", "磁盘", "正常", "/dev", "第一项", "第二项", "test-model"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -55,18 +55,18 @@ func TestAIPanelCommandApproval(t *testing.T) {
 	a := aiTestApp()
 	a.AI.Configured = true
 	a.AI.State = session.StateAwaitingApproval
-	a.AI.PendingCommand = &workspace.CommandSuggestion{Command: "echo hi", Why: "say hi"}
-	a.AI.CommandStatus = workspace.AIStatusPending
+	a.AI.PendingCommand = &state.CommandSuggestion{Command: "echo hi", Why: "say hi"}
+	a.AI.CommandStatus = state.AIStatusPending
 	a.AI.CommandDraft = "echo hi"
 
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("$ echo hi") {
 		t.Fatalf("command card missing: %q", tt.Texts())
 	}
 	if err := tt.Click("批准"); err != nil {
 		t.Fatal(err)
 	}
-	if a.AI.CommandStatus != workspace.AIStatusApproved {
+	if a.AI.CommandStatus != state.AIStatusApproved {
 		t.Fatalf("status = %q, want approved", a.AI.CommandStatus)
 	}
 }
@@ -75,22 +75,22 @@ func TestAIPanelHighRiskNeedsConfirmation(t *testing.T) {
 	a := aiTestApp()
 	a.AI.Configured = true
 	a.AI.State = session.StateAwaitingApproval
-	a.AI.PendingCommand = &workspace.CommandSuggestion{Command: "rm -rf /tmp/x", AssessedRisk: "high"}
-	a.AI.CommandStatus = workspace.AIStatusPending
+	a.AI.PendingCommand = &state.CommandSuggestion{Command: "rm -rf /tmp/x", AssessedRisk: "high"}
+	a.AI.CommandStatus = state.AIStatusPending
 	a.AI.CommandDraft = "rm -rf /tmp/x"
 
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if err := tt.Click("批准"); err != nil {
 		t.Fatal(err)
 	}
-	if a.AI.CommandStatus != workspace.AIStatusPending || !a.AI.CommandConfirm {
+	if a.AI.CommandStatus != state.AIStatusPending || !a.AI.CommandConfirm {
 		t.Fatalf("first click should only confirm: status=%q confirm=%v", a.AI.CommandStatus, a.AI.CommandConfirm)
 	}
 	tt.Frame()
 	if err := tt.Click("再次确认批准"); err != nil {
 		t.Fatal(err)
 	}
-	if a.AI.CommandStatus != workspace.AIStatusApproved {
+	if a.AI.CommandStatus != state.AIStatusApproved {
 		t.Fatalf("status = %q, want approved", a.AI.CommandStatus)
 	}
 }
@@ -98,15 +98,15 @@ func TestAIPanelHighRiskNeedsConfirmation(t *testing.T) {
 func TestAIPanelPlanAndToolOutput(t *testing.T) {
 	a := aiTestApp()
 	a.AI.Configured = true
-	a.AI.PendingPlan = &workspace.PlanSuggestion{Goal: "清理磁盘", Steps: []string{"查看用量", "删除缓存"}}
-	a.AI.PlanStatus = workspace.AIStatusPending
+	a.AI.PendingPlan = &state.PlanSuggestion{Goal: "清理磁盘", Steps: []string{"查看用量", "删除缓存"}}
+	a.AI.PlanStatus = state.AIStatusPending
 	a.AI.Messages = []convstore.Message{{
 		ID: "t1", Role: "tool", ToolName: "execute_command",
 		Content:        "line-one\nline-two",
 		ToolResult:     `{"command":"ls","exitCode":0,"status":"approved"}`,
 		ApprovalStatus: "approved",
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	for _, want := range []string{"执行计划", "清理磁盘", "查看用量", "删除缓存",
 		"批准后普通命令自动执行", "▸ $ ls · exit 0 · 2 行"} {
 		if !tt.HasText(want) {
@@ -122,18 +122,18 @@ func TestAIPanelPlanAndToolOutput(t *testing.T) {
 	if err := tt.Click("批准并执行"); err != nil {
 		t.Fatal(err)
 	}
-	if a.AI.PlanStatus != workspace.AIStatusApproved {
+	if a.AI.PlanStatus != state.AIStatusApproved {
 		t.Fatalf("plan status = %q", a.AI.PlanStatus)
 	}
 }
 
 func TestAIDrawerToggleAndConfig(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{
 		ID: "h1", Name: "web-01", NodeType: "host",
 		Addr: "10.0.0.5", Port: 22, User: "ops", Protocol: "ssh",
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if err := tt.Click("智能运维"); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestAIDrawerToggleAndConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.OpenSettings(workspace.SettingsModel)
+	a.OpenSettings(state.SettingsModel)
 	a.NewAIProvider()
 	a.Settings.Draft.Name = "test"
 	a.Settings.Draft.Protocol = "openai"
@@ -189,7 +189,7 @@ func TestAIProviderSelectListsProviders(t *testing.T) {
 		{ID: "p2", Name: "备用 Claude", Protocol: "claude", Model: "m2"},
 	}
 
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("默认供应商") || !tt.HasText("m1") {
 		t.Fatalf("provider selector missing: %q", tt.Texts())
 	}
@@ -216,7 +216,7 @@ func TestAIHistoryPairsToolCalls(t *testing.T) {
 			ToolResult: `{"command":"ls -la","status":"rejected"}`,
 		},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	for _, want := range []string{"先看一下目录", "$ ls -la", "已拒绝"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -241,7 +241,7 @@ func TestAIHistoryShowsPlanAutoRun(t *testing.T) {
 			ToolResult: `{"command":"systemctl restart nginx","exitCode":0,"status":"plan"}`,
 		},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	for _, want := range []string{"开始执行", "$ systemctl restart nginx", "计划自动执行", "exit 0"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -255,7 +255,7 @@ func TestAIHistoryPopover(t *testing.T) {
 		{ID: "s0", Title: "旧对话", HostID: "h1"},
 		{ID: "s1", Title: "当前对话", HostID: "h1"},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if err := tt.Click("历史"); err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestAIErrorsVisibleInEmptyAndConfigStates(t *testing.T) {
 	a := aiTestApp()
 	a.AI.Configured = true
 	a.AI.Err = "发送失败：资产凭据不可用"
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("发送失败：资产凭据不可用") {
 		t.Fatalf("error missing with empty messages: %q", tt.Texts())
 	}
@@ -285,16 +285,16 @@ func TestAIErrorsVisibleInEmptyAndConfigStates(t *testing.T) {
 	a = aiTestApp()
 	a.AI.Configured = false
 	a.AI.Err = "打开 AI 会话失败：数据库不可用"
-	tt = ui.NewTester(views.Shell(a), 1000, 700)
+	tt = ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("打开 AI 会话失败：数据库不可用") {
 		t.Fatalf("error missing when unconfigured: %q", tt.Texts())
 	}
 
 	a = aiTestApp()
 	a.AI.Configured = false
-	a.OpenSettings(workspace.SettingsModel)
+	a.OpenSettings(state.SettingsModel)
 	a.Settings.ProvidersErr = "请填写名称、协议与模型"
-	tt = ui.NewTester(views.Shell(a), 1000, 700)
+	tt = ui.NewTester(shell.Shell(a), 1000, 700)
 	if !tt.HasText("请填写名称、协议与模型") {
 		t.Fatalf("config error missing: %q", tt.Texts())
 	}
@@ -304,7 +304,7 @@ func TestAIPanelSuggestionGrid(t *testing.T) {
 	a := aiTestApp()
 	a.Selected.Protocol = "winrm"
 	a.AI.Configured = true
-	tt := ui.NewTester(views.Shell(a), 1000, 700)
+	tt := ui.NewTester(shell.Shell(a), 1000, 700)
 	first, ok := tt.Find("查看系统信息")
 	if !ok {
 		t.Fatalf("first suggestion missing: %q", tt.Texts())

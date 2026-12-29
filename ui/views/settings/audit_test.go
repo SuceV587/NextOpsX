@@ -8,13 +8,13 @@ import (
 
 	"nextopsx/i18n"
 	logsstore "nextopsx/store/logs"
+	"nextopsx/ui/state"
 	"nextopsx/ui/views/settings"
-	"nextopsx/ui/workspace"
 )
 
-func auditTestApp(n int) *workspace.State {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsAudit
+func auditTestApp(n int) *state.State {
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsAudit
 	a.Audit.Selected = -1
 	a.Audit.Logs = make([]logsstore.CallLog, n)
 	for i := range a.Audit.Logs {

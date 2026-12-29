@@ -5,12 +5,12 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // Workbench is the native database workbench: schema tree and query tabs.
-func Workbench(c *ui.Context, a *workspace.State) {
+func Workbench(c *ui.Context, a *state.State) {
 	t := c.Theme()
 	// Ctrl+Enter runs the active query when the editor does not consume
 	// the key first; the toolbar button is always available.
@@ -26,13 +26,13 @@ func Workbench(c *ui.Context, a *workspace.State) {
 				tab := a.ActiveDBTab()
 				if tab == nil {
 					ui.Column(c).Fill().Center().Gap(6).Children(func() {
-						ui.Text(c, i18n.T("db.empty.title")).FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+						ui.Text(c, i18n.T("db.empty.title")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 						ui.Text(c, i18n.T("db.empty.hint")).
-							FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+							FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 					})
 					return
 				}
-				if tab.Kind == workspace.DBTabTable {
+				if tab.Kind == state.DBTabTable {
 					TableTab(c, a, tab, t)
 					return
 				}
@@ -43,7 +43,7 @@ func Workbench(c *ui.Context, a *workspace.State) {
 	})
 }
 
-func dbTabStrip(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func dbTabStrip(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Row(c).Padding(4, 6, 0, 6).Gap(6).AlignItems(ui.End).
 		Background(t.Surface).Children(func() {
 		ui.ScrollHorizontal(c).Grow(1).Height(32).Children(func() {
@@ -61,12 +61,12 @@ func dbTabStrip(c *ui.Context, a *workspace.State, t *ui.Theme) {
 						title := ui.ButtonBase(c).Grow(1).Height(30).
 							Padding(4, 8).Radius(6, 6, 0, 0)
 						title.Children(func() {
-							if tab.Kind == workspace.DBTabTable {
+							if tab.Kind == state.DBTabTable {
 								if s := assets.ObjectSVG("table"); s != nil {
 									ui.Icon(c, s).Size(12, 12)
 								}
 							}
-							label := ui.Text(c, tab.Title).FontSize(style.FontSize(13)).SingleLine().
+							label := ui.Text(c, tab.Title).FontSize(theme.FontSize(13)).SingleLine().
 								MaxWidth(160)
 							if active {
 								label.Bold()
@@ -79,7 +79,7 @@ func dbTabStrip(c *ui.Context, a *workspace.State, t *ui.Theme) {
 						close := ui.ButtonBase(c).Size(18, 18).Radius(4).
 							Tooltip(i18n.T("db.tab.close"))
 						close.Children(func() {
-							ui.Text(c, "×").FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+							ui.Text(c, "×").FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 						})
 						close.OnClick(func() { a.CloseDBTab(tab.Key) })
 					})
@@ -88,7 +88,7 @@ func dbTabStrip(c *ui.Context, a *workspace.State, t *ui.Theme) {
 				plus := ui.ButtonBase(c).Size(28, 28).Radius(6).
 					Tooltip(i18n.T("db.tab.newQuery"))
 				plus.Children(func() {
-					ui.Text(c, "+").FontSize(style.FontSize(17)).TextColor(t.TextMuted)
+					ui.Text(c, "+").FontSize(theme.FontSize(17)).TextColor(t.TextMuted)
 				})
 				plus.OnClick(a.NewDBQueryTab)
 			})
@@ -98,7 +98,7 @@ func dbTabStrip(c *ui.Context, a *workspace.State, t *ui.Theme) {
 
 // dbNoticeBar reports export errors and notices, and takes no room when
 // there is nothing to say.
-func dbNoticeBar(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func dbNoticeBar(c *ui.Context, a *state.State, t *ui.Theme) {
 	text, color := a.DB.Notice, t.TextMuted
 	if a.DB.Err != "" {
 		text, color = a.DB.Err, t.Danger
@@ -108,25 +108,25 @@ func dbNoticeBar(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	}
 	ui.Divider(c)
 	ui.Row(c).Padding(3, 10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, text).FontSize(style.FontSize(12)).TextColor(color).SingleLine()
+		ui.Text(c, text).FontSize(theme.FontSize(12)).TextColor(color).SingleLine()
 	})
 }
 
-func dbResultMeta(c *ui.Context, tab *workspace.DBTab, t *ui.Theme) {
+func dbResultMeta(c *ui.Context, tab *state.DBTab, t *ui.Theme) {
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 		if tab.Result == nil {
 			return
 		}
 		if len(tab.Result.Columns) > 0 {
 			ui.Text(c, i18n.Tf("db.result.rows", len(tab.Result.Rows), tab.DurationMS)).
-				FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 			if tab.Result.Truncated {
-				ui.Text(c, i18n.T("db.result.truncated")).FontSize(style.FontSize(12)).TextColor(t.Warning)
+				ui.Text(c, i18n.T("db.result.truncated")).FontSize(theme.FontSize(12)).TextColor(t.Warning)
 			}
 			return
 		}
 		ui.Text(c, i18n.Tf("db.result.affected", tab.Result.RowsAffected, tab.DurationMS)).
-			FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 	})
 }
 
@@ -141,7 +141,7 @@ func dbPageLabel(page, size int, hasTotal bool, total int64) string {
 	return i18n.Tf("db.page.current", page+1)
 }
 
-func dbTableCanNext(tab *workspace.DBTab) bool {
+func dbTableCanNext(tab *state.DBTab) bool {
 	if tab.Running {
 		return false
 	}

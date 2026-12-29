@@ -6,8 +6,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
 func TestWorkbenchSelectionPanel(t *testing.T) {
@@ -20,12 +20,12 @@ func TestWorkbenchSelectionPanel(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.protocol, func(t *testing.T) {
-			a := &workspace.State{}
+			a := &state.State{}
 			a.Selected = &hoststore.TreeNode{
 				ID: "h1", Name: "svc", NodeType: "host", Protocol: tc.protocol,
 				Addr: "10.0.0.9", Port: 6379, User: "root",
 			}
-			tt := ui.NewTester(views.Shell(a), 1300, 900)
+			tt := ui.NewTester(shell.Shell(a), 1300, 900)
 			if !tt.HasText("双击资产连接") {
 				t.Fatalf("selection hint missing: %q", tt.Texts())
 			}

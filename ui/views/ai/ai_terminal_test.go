@@ -8,8 +8,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	convstore "nextopsx/store/conversations"
-	"nextopsx/ui/ansi"
-	"nextopsx/ui/views"
+	"nextopsx/ui/primitives/text"
+	"nextopsx/ui/shell"
 )
 
 func TestAINonCommandToolResultNotHidden(t *testing.T) {
@@ -25,7 +25,7 @@ func TestAINonCommandToolResultNotHidden(t *testing.T) {
 			Content: "# 磁盘技能\n\n检查磁盘", ApprovalStatus: "load",
 		},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	for _, want := range []string{"load_skill", "磁盘技能", "检查磁盘"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -43,8 +43,8 @@ func TestAITerminalHeaderFitsAndToolbarBelow(t *testing.T) {
 		ToolResult:     fmt.Sprintf(`{"command":%q,"exitCode":0,"status":"approved"}`, long),
 		ApprovalStatus: "approved",
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
-	head := "▸ $ " + ansi.Truncate(long, 72) + " · exit 0 · 1 行"
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
+	head := "▸ $ " + text.Truncate(long, 72) + " · exit 0 · 1 行"
 	hr, ok := tt.Find(head)
 	if !ok {
 		t.Fatalf("header missing: %q", tt.Texts())
@@ -70,7 +70,7 @@ func TestAIPanelTerminalBubbleParsesOutput(t *testing.T) {
 		ToolResult:     `{"command":"echo ok","exitCode":0,"status":"approved"}`,
 		ApprovalStatus: "approved",
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	const head = "▸ $ echo ok · exit 0 · 2 行"
 	if !tt.HasText(head) {
 		t.Fatalf("terminal header missing: %q", tt.Texts())
@@ -91,7 +91,7 @@ func TestAIPanelToolTextUsesMarkdown(t *testing.T) {
 		ID: "t1", Role: "tool", ToolName: "read_file",
 		Content: "# 报告\n\n**正常**",
 	}}
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	for _, want := range []string{"read_file", "报告", "正常"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -114,7 +114,7 @@ func TestAITerminalBubblePairsWithAssistantCall(t *testing.T) {
 			ApprovalStatus: "approved",
 		},
 	}
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	for _, want := range []string{"检查目录", "$ ls"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())

@@ -10,14 +10,14 @@ import (
 
 	"nextopsx/agent/session"
 	"nextopsx/i18n"
-	"nextopsx/ui/ansi"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/primitives/text"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // Panel is the native ops assistant: header, message stream, composer.
-func Panel(c *ui.Context, a *workspace.State) {
+func Panel(c *ui.Context, a *state.State) {
 	t := c.Theme()
 	ui.Column(c).Fill().Children(func() {
 		aiHeader(c, a, t)
@@ -33,24 +33,24 @@ func Panel(c *ui.Context, a *workspace.State) {
 	})
 }
 
-func aiHeader(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiHeader(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Row(c).Padding(4, 10).Gap(6).AlignItems(ui.Center).Wrap().Children(func() {
 		if s := assets.SVG("spark"); s != nil {
 			ui.Icon(c, s).Size(13, 13).TextColor(t.Accent)
 		}
-		ui.Text(c, i18n.T("ai.conversation.defaultTitle")).FontSize(style.FontSize(12)).Bold()
+		ui.Text(c, i18n.T("ai.conversation.defaultTitle")).FontSize(theme.FontSize(12)).Bold()
 		if label, color := StateBadge(a, t); label != "" {
-			ui.Text(c, label).FontSize(style.FontSize(12)).TextColor(color)
+			ui.Text(c, label).FontSize(theme.FontSize(12)).TextColor(color)
 		}
 		// 会话加载期间供应商信息尚未就绪，先不展示，避免显示上一个资产的数据。
 		if !a.AI.Loading {
 			if a.AI.Configured {
 				aiProviderSelect(c, a, t)
 				if a.AI.Model != "" {
-					ui.Text(c, a.AI.Model).FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+					ui.Text(c, a.AI.Model).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 				}
 			} else {
-				ui.Text(c, i18n.T("ai.header.unconfigured")).FontSize(style.FontSize(12)).TextColor(t.Warning)
+				ui.Text(c, i18n.T("ai.header.unconfigured")).FontSize(theme.FontSize(12)).TextColor(t.Warning)
 			}
 		}
 		ui.Spacer(c)
@@ -73,7 +73,7 @@ func aiHeader(c *ui.Context, a *workspace.State, t *ui.Theme) {
 			}
 			clear.OnClick(a.ClearAIConversation)
 
-			ui.Button(c, i18n.T("ai.action.settings")).OnClick(func() { a.OpenSettings(workspace.SettingsModel) })
+			ui.Button(c, i18n.T("ai.action.settings")).OnClick(func() { a.OpenSettings(state.SettingsModel) })
 
 			aiDrawerIcon(c, t, "chevron-down", i18n.T("ai.drawer.collapse"), a.CloseAIDrawer)
 			aiDrawerIcon(c, t, "close", i18n.T("ai.drawer.close"), a.CloseAIDrawer)
@@ -99,7 +99,7 @@ func aiDrawerIcon(c *ui.Context, t *ui.Theme, icon, label string, onClick func()
 // aiProviderSelect lets the user pick the provider used by this conversation.
 // The next message takes effect; while a turn runs or an approval is pending
 // the choice is disabled and the previous provider stays selected.
-func aiProviderSelect(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiProviderSelect(c *ui.Context, a *state.State, t *ui.Theme) {
 	if len(a.AI.Providers) == 0 || a.AI.ProviderID == "" {
 		return
 	}
@@ -109,7 +109,7 @@ func aiProviderSelect(c *ui.Context, a *workspace.State, t *ui.Theme) {
 		trigger = trigger.Disabled(true)
 	}
 	trigger.Children(func() {
-		ui.Text(c, a.AI.ProviderName).FontSize(style.FontSize(12)).SingleLine()
+		ui.Text(c, a.AI.ProviderName).FontSize(theme.FontSize(12)).SingleLine()
 	})
 	if sel.Trigger.Changed() {
 		a.SwitchAIProvider(a.AI.ProviderChoice)
@@ -122,13 +122,13 @@ func aiProviderSelect(c *ui.Context, a *workspace.State, t *ui.Theme) {
 				item = item.Background(t.SurfaceHover)
 			}
 			item.Children(func() {
-				ui.Text(c, p.Name).FontSize(style.FontSize(12))
+				ui.Text(c, p.Name).FontSize(theme.FontSize(12))
 			})
 		}
 	})
 }
 
-func StateBadge(a *workspace.State, t *ui.Theme) (string, ui.Color) {
+func StateBadge(a *state.State, t *ui.Theme) (string, ui.Color) {
 	switch a.AI.State {
 	case session.StateThinking:
 		return i18n.T("ai.state.thinking"), t.Accent
@@ -141,7 +141,7 @@ func StateBadge(a *workspace.State, t *ui.Theme) (string, ui.Color) {
 	}
 }
 
-func aiMessageStream(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiMessageStream(c *ui.Context, a *state.State, t *ui.Theme) {
 	// Follow the end unless the user scrolled away from it.
 	if a.AI.Scroll.Y >= a.AI.Scroll.MaxY {
 		a.AI.Scroll.Y = math.MaxFloat32
@@ -178,7 +178,7 @@ func aiMessageStream(c *ui.Context, a *workspace.State, t *ui.Theme) {
 			if a.AI.State == session.StateThinking && a.AI.Streaming == "" {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 					ui.Spinner(c)
-					ui.Text(c, i18n.T("ai.state.thinking")).FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+					ui.Text(c, i18n.T("ai.state.thinking")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 				})
 			}
 			if a.AI.RunningCommand != "" {
@@ -188,7 +188,7 @@ func aiMessageStream(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func aiErrorText(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiErrorText(c *ui.Context, a *state.State, t *ui.Theme) {
 	if a.AI.Err == "" {
 		return
 	}
@@ -196,22 +196,22 @@ func aiErrorText(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	if a.AI.ErrCancelled {
 		color = t.TextMuted
 	}
-	ui.Text(c, a.AI.Err).FontSize(style.FontSize(13)).TextColor(color).Wrap()
+	ui.Text(c, a.AI.Err).FontSize(theme.FontSize(13)).TextColor(color).Wrap()
 }
 
-func aiUnconfigured(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiUnconfigured(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Padding(24).Gap(10).Center().Children(func() {
-		ui.Text(c, i18n.T("ai.empty.unconfiguredTitle")).FontSize(style.FontSize(15)).Bold()
+		ui.Text(c, i18n.T("ai.empty.unconfiguredTitle")).FontSize(theme.FontSize(15)).Bold()
 		ui.Text(c, i18n.T("ai.empty.unconfiguredHint")).
-			FontSize(style.FontSize(13)).TextColor(t.TextMuted)
-		ui.PrimaryButton(c, i18n.T("ai.empty.configure")).OnClick(func() { a.OpenSettings(workspace.SettingsModel) })
+			FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+		ui.PrimaryButton(c, i18n.T("ai.empty.configure")).OnClick(func() { a.OpenSettings(state.SettingsModel) })
 	})
 }
 
-func aiEmptyState(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiEmptyState(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Padding(16).Gap(10).Children(func() {
 		ui.Text(c, i18n.T("ai.empty.hint")).
-			FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+			FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 		ui.Grid(c).Columns(2).Gap(8).Children(func() {
 			for _, s := range aiSuggestions(a.SelectedProtocol()) {
 				suggestion := s
@@ -242,23 +242,23 @@ func aiSuggestions(protocol string) []string {
 	}
 }
 
-func aiRunningBlock(c *ui.Context, a *workspace.State) {
+func aiRunningBlock(c *ui.Context, a *state.State) {
 	ui.Column(c).MaxWidthPercent(100).AlignItems(ui.Stretch).
-		Background(ansi.Bg).Border(1, ansi.Border).Radius(8).
+		Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(8).
 		Padding(8, 10).Gap(6).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Spinner(c)
-			ui.Text(c, "$ "+ansi.Truncate(a.AI.RunningCommand, 72)).
-				Font("monospace").FontSize(style.FontSize(12)).TextColor(ansi.Fg).
+			ui.Text(c, "$ "+text.Truncate(a.AI.RunningCommand, 72)).
+				Font("monospace").FontSize(theme.FontSize(12)).TextColor(theme.TerminalFg).
 				SingleLine().Grow(1).MinWidth(0).Tooltip(a.AI.RunningCommand)
 			if a.AI.RunningPlan {
-				ui.Text(c, i18n.T("ai.status.plan")).FontSize(style.FontSize(12)).
-					TextColor(ansi.Fg)
+				ui.Text(c, i18n.T("ai.status.plan")).FontSize(theme.FontSize(12)).
+					TextColor(theme.TerminalFg)
 			}
 			if !a.AI.RunStartedAt.IsZero() {
 				elapsed := time.Since(a.AI.RunStartedAt).Seconds()
-				ui.Text(c, fmt.Sprintf("%.0fs", elapsed)).FontSize(style.FontSize(12)).
-					TextColor(ansi.Muted)
+				ui.Text(c, fmt.Sprintf("%.0fs", elapsed)).FontSize(theme.FontSize(12)).
+					TextColor(theme.TerminalMuted)
 			}
 		})
 		if a.AI.RunOutput != "" {
@@ -267,7 +267,7 @@ func aiRunningBlock(c *ui.Context, a *workspace.State) {
 	})
 }
 
-func aiComposer(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiComposer(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Divider(c)
 	ui.Row(c).Padding(8, 12).Gap(8).AlignItems(ui.Center).Children(func() {
 		placeholder := i18n.T("ai.composer.placeholder")
@@ -295,15 +295,15 @@ func aiComposer(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func aiHistoryPanel(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func aiHistoryPanel(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Width(340).MaxHeight(420).Padding(10).Gap(6).Children(func() {
 		ui.Row(c).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("ai.history.title")).FontSize(style.FontSize(13)).Bold()
+			ui.Text(c, i18n.T("ai.history.title")).FontSize(theme.FontSize(13)).Bold()
 			ui.Spacer(c)
 			ui.Button(c, i18n.T("ai.action.newConversation")).OnClick(a.NewAIConversation)
 		})
 		if len(a.AI.Conversations) == 0 {
-			ui.Text(c, i18n.T("ai.history.empty")).FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("ai.history.empty")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 			return
 		}
 		ui.Scroll(c).MaxHeight(340).Children(func() {
@@ -316,7 +316,7 @@ func aiHistoryPanel(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func aiHistoryRow(c *ui.Context, a *workspace.State, id, title string, t *ui.Theme) {
+func aiHistoryRow(c *ui.Context, a *state.State, id, title string, t *ui.Theme) {
 	if a.AI.RenameID == id {
 		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 			c.Key("ai-rename-" + id)

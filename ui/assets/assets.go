@@ -10,11 +10,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// icons holds the protocol PNGs reused from the old project plus a folder
-// SVG. Lookup is by file name: mysql.png serves protocol "mysql".
+// icons holds the UI glyph SVGs; protocols holds the connection brand
+// icons (PNGs reused from the old project plus brand SVGs like doris).
+// Lookup is by file stem: mysql.png serves protocol "mysql", copy.svg serves
+// the copy button.
 //
-//go:embed icons/*
-var icons embed.FS
+//go:embed icons/* protocols/*
+var files embed.FS
 
 var (
 	iconsOnce sync.Once
@@ -25,29 +27,31 @@ var (
 func loadIcons() {
 	bitmaps = map[string]*ui.Bitmap{}
 	svgs = map[string]*ui.SVG{}
-	entries, err := icons.ReadDir("icons")
-	if err != nil {
-		return
-	}
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := strings.ToLower(entry.Name())
-		ext := filepath.Ext(name)
-		data, err := icons.ReadFile("icons/" + entry.Name())
+	for _, dir := range []string{"icons", "protocols"} {
+		entries, err := files.ReadDir(dir)
 		if err != nil {
 			continue
 		}
-		stem := strings.TrimSuffix(name, ext)
-		switch ext {
-		case ".png":
-			if b, err := ui.DecodeBitmap(data); err == nil {
-				bitmaps[stem] = b
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
 			}
-		case ".svg":
-			if s, err := ui.ParseSVG(data); err == nil {
-				svgs[stem] = s
+			name := strings.ToLower(entry.Name())
+			ext := filepath.Ext(name)
+			data, err := files.ReadFile(dir + "/" + entry.Name())
+			if err != nil {
+				continue
+			}
+			stem := strings.TrimSuffix(name, ext)
+			switch ext {
+			case ".png":
+				if b, err := ui.DecodeBitmap(data); err == nil {
+					bitmaps[stem] = b
+				}
+			case ".svg":
+				if s, err := ui.ParseSVG(data); err == nil {
+					svgs[stem] = s
+				}
 			}
 		}
 	}

@@ -6,13 +6,13 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // WithCompletion draws the terminal with the typed-prefix command
 // bubble in the pane's top-right corner.
-func WithCompletion(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func WithCompletion(c *ui.Context, a *state.State, t *ui.Theme) {
 	// Close the suggestion bubble as soon as a full-screen program or a
 	// password prompt takes over, rather than waiting for the next key.
 	if a.Completion.Open && a.TerminalInteractive() {
@@ -43,15 +43,15 @@ func WithCompletion(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func CompletionBubble(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func CompletionBubble(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Absolute().Right(14).Top(14).Width(560).MaxHeight(340).
 		Background(t.Surface).Border(1, t.Border).Radius(12).
 		Shadow(0, 10, 28, 0, ui.RGBA(0, 0, 0, 0.35)).
 		Padding(8).Gap(4).Children(func() {
 		ui.Row(c).Padding(4, 6, 2, 6).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("history.suggestTitle")).FontSize(style.FontSize(12)).Bold()
+			ui.Text(c, i18n.T("history.suggestTitle")).FontSize(theme.FontSize(12)).Bold()
 			ui.Text(c, i18n.Tf("history.suggestCount", len(a.Completion.Items))).
-				FontSize(style.FontSize(10)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(10)).TextColor(t.TextMuted)
 		})
 		ui.Scroll(c).MaxHeight(250).Children(func() {
 			ui.Column(c).Gap(1).Children(func() {
@@ -60,12 +60,12 @@ func CompletionBubble(c *ui.Context, a *workspace.State, t *ui.Theme) {
 				}
 			})
 		})
-		ui.Text(c, i18n.T("history.bubbleHint")).FontSize(style.FontSize(10)).
+		ui.Text(c, i18n.T("history.bubbleHint")).FontSize(theme.FontSize(10)).
 			TextColor(t.TextMuted).SingleLine().Padding(2, 6, 0, 6)
 	})
 }
 
-func completionRow(c *ui.Context, a *workspace.State, t *ui.Theme, item workspace.CommandItem, selected bool, index int) {
+func completionRow(c *ui.Context, a *state.State, t *ui.Theme, item state.CommandItem, selected bool, index int) {
 	row := ui.Row(c).Padding(5, 8).Radius(6).Gap(8).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer)
 	if selected {
@@ -82,14 +82,14 @@ func completionRow(c *ui.Context, a *workspace.State, t *ui.Theme, item workspac
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			ui.Text(c, a.CommandItemText(item)).Font("monospace").
-				FontSize(style.FontSize(12)).SingleLine()
+				FontSize(theme.FontSize(12)).SingleLine()
 			if item.Title != "" {
-				ui.Text(c, item.Title).FontSize(style.FontSize(10)).
+				ui.Text(c, item.Title).FontSize(theme.FontSize(10)).
 					TextColor(t.TextMuted).SingleLine()
 			}
 		})
 		ui.Text(c, commandItemSource(item.Source)).
-			FontSize(style.FontSize(10)).TextColor(t.TextMuted).SingleLine()
+			FontSize(theme.FontSize(10)).TextColor(t.TextMuted).SingleLine()
 	})
 }
 

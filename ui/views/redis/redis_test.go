@@ -8,28 +8,28 @@ import (
 
 	"nextopsx/domain/dbexec"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func redisTestApp() *workspace.State {
-	a := &workspace.State{}
+func redisTestApp() *state.State {
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{
 		ID: "r1", Name: "redis-01", NodeType: "host", Protocol: "redis",
 		Addr: "10.0.0.10", Port: 6379, User: "default",
 		Params: map[string]any{"db": "2"},
 	}
-	a.Redis = workspace.RedisState{
+	a.Redis = state.RedisState{
 		HostID: "r1", HostName: "redis-01", DBLabel: "redis-01 · db2",
 		Keys:        []string{"user:1", "session:2"},
 		Cursor:      "13",
 		Pattern:     "user:*",
 		SelectedKey: "user:1",
-		Detail: workspace.RedisDetail{
+		Detail: state.RedisDetail{
 			Key: "user:1", Type: "string", TTL: 60, TTLKnown: true,
 			Result: &dbexec.Result{Columns: []string{"value"}, Rows: [][]any{{"alice"}}},
 		},
-		Info: []workspace.RedisMetric{
+		Info: []state.RedisMetric{
 			{Name: "redis_version", Value: "7.2.0"},
 			{Name: "used_memory_human", Value: "1.2M"},
 		},
@@ -41,7 +41,7 @@ func redisTestApp() *workspace.State {
 
 func TestRedisPanelRenders(t *testing.T) {
 	a := redisTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"键 (2)", "游标 13", "刷新键", "搜索", "上一页", "第 1 页", "下一页", "每页 20",
 		"user:1", "session:2", "键详情", "服务器信息", "类型 string", "TTL 60s",
@@ -55,7 +55,7 @@ func TestRedisPanelRenders(t *testing.T) {
 
 func TestRedisRefreshIconInKeysHeader(t *testing.T) {
 	a := redisTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	title, ok := tt.Find("键 (2)")
 	if !ok {
 		t.Fatalf("keys header not found: %q", tt.Texts())
@@ -81,7 +81,7 @@ func TestRedisRefreshIconInKeysHeader(t *testing.T) {
 
 func TestRedisPagerBelowKeys(t *testing.T) {
 	a := redisTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	pane, ok := tt.Find("键 (2)")
 	if !ok {
 		t.Fatalf("keys header not found: %q", tt.Texts())
@@ -112,7 +112,7 @@ func TestRedisKeysFillPane(t *testing.T) {
 	for i := range a.Redis.Keys {
 		a.Redis.Keys[i] = fmt.Sprintf("device:%02d", i)
 	}
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	last, ok := tt.Find("device:19")
 	if !ok {
 		t.Fatalf("last key not laid out: %q", tt.Texts())
@@ -130,7 +130,7 @@ func TestRedisKeysFillPane(t *testing.T) {
 func TestRedisInfoTab(t *testing.T) {
 	a := redisTestApp()
 	a.Redis.MainTab = 1
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{"服务器信息", "刷新", "redis_version", "7.2.0", "used_memory_human", "1.2M"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -143,7 +143,7 @@ func TestRedisDialogs(t *testing.T) {
 	a.Redis.EditOpen = true
 	a.Redis.EditKey = "user:1"
 	a.Redis.EditValue = "alice"
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("编辑字符串值") || !tt.HasText("user:1") {
 		t.Fatalf("edit dialog missing: %q", tt.Texts())
 	}
@@ -166,8 +166,8 @@ func TestRedisDialogs(t *testing.T) {
 func TestRedisEmptySelection(t *testing.T) {
 	a := redisTestApp()
 	a.Redis.SelectedKey = ""
-	a.Redis.Detail = workspace.RedisDetail{}
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	a.Redis.Detail = state.RedisDetail{}
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("选择左侧的键查看详情") {
 		t.Fatalf("selection hint missing: %q", tt.Texts())
 	}
@@ -176,7 +176,7 @@ func TestRedisEmptySelection(t *testing.T) {
 func TestRedisTruncatedPreview(t *testing.T) {
 	a := redisTestApp()
 	a.Redis.Detail.Truncated = true
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("仅显示前 200 项") {
 		t.Fatalf("truncated hint missing: %q", tt.Texts())
 	}

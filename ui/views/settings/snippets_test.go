@@ -8,13 +8,13 @@ import (
 	"nextopsx/i18n"
 	hoststore "nextopsx/store/hosts"
 	snippetsstore "nextopsx/store/snippets"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func snippetsTestApp() *workspace.State {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsSnippets
+func snippetsTestApp() *state.State {
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsSnippets
 	a.Selected = &hoststore.TreeNode{
 		ID: "h1", NodeType: "host", Name: "web-01", Addr: "10.0.0.5", User: "ops", Port: 22, Protocol: "ssh",
 	}
@@ -34,7 +34,7 @@ func TestSnippetsSettingsRenders(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 
 	a := snippetsTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"收藏命令", "共 3 条收藏", "新建收藏",
 		"磁盘占用", "当前用户", "系统日志", "排障", "未分组",
@@ -52,7 +52,7 @@ func TestSnippetsSearchAndNew(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 
 	a := snippetsTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	a.Snippets.Query = "whoami"
 	tt.Frame()
 	if !tt.HasText("当前用户") || tt.HasText("磁盘占用") {
@@ -72,16 +72,16 @@ func TestSnippetsEmptyAndDeleteDialog(t *testing.T) {
 	i18n.SetLanguage(i18n.ZhCN)
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsSnippets
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsSnippets
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("还没有收藏命令") || !tt.HasText("从命令历史收藏") {
 		t.Fatalf("empty state missing: %q", tt.Texts())
 	}
 
 	a = snippetsTestApp()
 	a.Snippets.ConfirmDelete = "s1"
-	tt = ui.NewTester(views.Shell(a), 1300, 900)
+	tt = ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("删除收藏命令") || !tt.HasText("确定删除收藏「磁盘占用」吗？") {
 		t.Fatalf("delete dialog missing: %q", tt.Texts())
 	}
@@ -91,8 +91,8 @@ func TestSettingsEntryOpensSnippets(t *testing.T) {
 	i18n.SetLanguage(i18n.ZhCN)
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 
-	a := &workspace.State{}
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	a := &state.State{}
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if err := tt.Click("设置"); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestSettingsEntryOpensSnippets(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.Settings.Tab != workspace.SettingsSnippets {
+	if a.Settings.Tab != state.SettingsSnippets {
 		t.Fatalf("tab = %v, want favorites", a.Settings.Tab)
 	}
 	if !tt.HasText("新建收藏") {

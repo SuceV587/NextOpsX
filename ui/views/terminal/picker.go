@@ -8,17 +8,16 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"nextopsx/i18n"
-	"nextopsx/ui/ansi"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/widgets"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/components"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // SnippetPicker is the terminal's command panel: executed history and
 // favorites merged by command so each command appears once, grouped by
 // origin and day.
-func SnippetPicker(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func SnippetPicker(c *ui.Context, a *state.State, t *ui.Theme) {
 	items := a.CommandItems()
 	now := time.Now()
 	ui.Column(c).Width(620).MaxHeight(620).Background(t.Surface).
@@ -35,28 +34,28 @@ func SnippetPicker(c *ui.Context, a *workspace.State, t *ui.Theme) {
 			ui.Divider(c)
 			ui.Row(c).Padding(8, 16).Children(func() {
 				ui.Text(c, i18n.T("history.pickerHint")).
-					FontSize(style.FontSize(10)).TextColor(t.TextMuted)
+					FontSize(theme.FontSize(10)).TextColor(t.TextMuted)
 			})
 		})
 }
 
-func pickerHeader(c *ui.Context, a *workspace.State, t *ui.Theme, count int) {
+func pickerHeader(c *ui.Context, a *state.State, t *ui.Theme, count int) {
 	ui.Row(c).Padding(14, 16, 10, 16).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, i18n.T("history.title")).FontSize(style.FontSize(14)).Bold()
+		ui.Text(c, i18n.T("history.title")).FontSize(theme.FontSize(14)).Bold()
 		ui.Text(c, i18n.Tf("history.suggestCount", count)).
-			FontSize(style.FontSize(11)).TextColor(t.TextMuted)
+			FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
 		ui.Spacer(c)
 		manage := ui.ButtonBase(c).Padding(4, 8).Radius(6).
 			OnClick(func() {
 				a.Snippets.PickerOpen = false
-				a.OpenSettings(workspace.SettingsSnippets)
+				a.OpenSettings(state.SettingsSnippets)
 			}).Cursor(ui.CursorPointer)
 		if manage.Hovered() {
 			manage = manage.Background(t.SurfaceHover)
 		}
 		manage.Children(func() {
 			ui.Text(c, i18n.T("snippets.picker.manage")).
-				FontSize(style.FontSize(11)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
 		})
 		commandIconAction(c, t, "close", i18n.T("history.close"), t.TextMuted, func() {
 			a.Snippets.PickerOpen = false
@@ -64,7 +63,7 @@ func pickerHeader(c *ui.Context, a *workspace.State, t *ui.Theme, count int) {
 	})
 }
 
-func pickerSearch(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func pickerSearch(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Row(c).Padding(0, 16, 10, 16).Children(func() {
 		field := ui.Row(c).Fill().Padding(6, 10).Gap(8).Radius(8).
 			Background(t.Background).Border(1, t.Border).AlignItems(ui.Center)
@@ -75,7 +74,7 @@ func pickerSearch(c *ui.Context, a *workspace.State, t *ui.Theme) {
 			c.Key("command-search")
 			ui.TextInputBase(c, &a.Snippets.CommandQuery).
 				Placeholder(i18n.T("history.search")).
-				FontSize(style.FontSize(12)).Grow(1).MinWidth(0).AutoFocus()
+				FontSize(theme.FontSize(12)).Grow(1).MinWidth(0).AutoFocus()
 			if a.Snippets.CommandQuery != "" {
 				commandIconAction(c, t, "close", i18n.T("history.close"), t.TextMuted, func() {
 					a.Snippets.CommandQuery = ""
@@ -85,44 +84,44 @@ func pickerSearch(c *ui.Context, a *workspace.State, t *ui.Theme) {
 	})
 }
 
-func pickerFilters(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func pickerFilters(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Row(c).Padding(0, 16, 8, 16).Gap(4).AlignItems(ui.Center).Children(func() {
 		pickerChip(c, t, i18n.T("history.filterAll"),
-			a.Snippets.PickerTab == workspace.PickerTabAll, func() {
-				a.Snippets.PickerTab = workspace.PickerTabAll
+			a.Snippets.PickerTab == state.PickerTabAll, func() {
+				a.Snippets.PickerTab = state.PickerTabAll
 			})
 		pickerChip(c, t, i18n.T("history.filterFavorites"),
-			a.Snippets.PickerTab == workspace.PickerTabFavorites, func() {
-				a.Snippets.PickerTab = workspace.PickerTabFavorites
+			a.Snippets.PickerTab == state.PickerTabFavorites, func() {
+				a.Snippets.PickerTab = state.PickerTabFavorites
 			})
 		pickerChip(c, t, i18n.T("history.filterHistory"),
-			a.Snippets.PickerTab == workspace.PickerTabHistory, func() {
-				a.Snippets.PickerTab = workspace.PickerTabHistory
+			a.Snippets.PickerTab == state.PickerTabHistory, func() {
+				a.Snippets.PickerTab = state.PickerTabHistory
 			})
 		ui.Spacer(c)
 		if a.Selected != nil && a.Selected.Name != "" {
 			ui.Text(c, i18n.Tf("history.currentHost", a.Selected.Name)).
-				FontSize(style.FontSize(10)).TextColor(t.TextMuted).SingleLine()
+				FontSize(theme.FontSize(10)).TextColor(t.TextMuted).SingleLine()
 		}
 	})
 }
 
-func pickerNotices(c *ui.Context, a *workspace.State, t *ui.Theme) {
+func pickerNotices(c *ui.Context, a *state.State, t *ui.Theme) {
 	if a.CanUseSnippet() && a.Snippets.Err == "" && a.Snippets.HistoryErr == "" {
 		return
 	}
 	ui.Column(c).Padding(0, 16, 8, 16).Gap(4).Children(func() {
 		if !a.CanUseSnippet() {
 			ui.Text(c, i18n.T("snippets.picker.connectFirst")).
-				FontSize(style.FontSize(11)).TextColor(t.Warning)
+				FontSize(theme.FontSize(11)).TextColor(t.Warning)
 		}
 		if a.Snippets.Err != "" {
-			ui.Text(c, a.Snippets.Err).FontSize(style.FontSize(11)).
+			ui.Text(c, a.Snippets.Err).FontSize(theme.FontSize(11)).
 				TextColor(t.Danger).Wrap()
 		}
 		if a.Snippets.HistoryErr != "" {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, a.Snippets.HistoryErr).FontSize(style.FontSize(11)).
+				ui.Text(c, a.Snippets.HistoryErr).FontSize(theme.FontSize(11)).
 					TextColor(t.Danger).Wrap().Grow(1)
 				commandTextAction(c, t, i18n.T("history.retry"), t.Accent, a.LoadCommandHistory)
 			})
@@ -143,29 +142,29 @@ func pickerChip(c *ui.Context, t *ui.Theme, label string, active bool, onClick f
 		if active {
 			color = t.Text
 		}
-		ui.Text(c, label).FontSize(style.FontSize(11)).TextColor(color)
+		ui.Text(c, label).FontSize(theme.FontSize(11)).TextColor(color)
 	})
 }
 
-func pickerList(c *ui.Context, a *workspace.State, t *ui.Theme, items []workspace.CommandItem, now time.Time) {
+func pickerList(c *ui.Context, a *state.State, t *ui.Theme, items []state.CommandItem, now time.Time) {
 	switch {
 	case a.Snippets.HistoryLoading && len(items) == 0:
 		ui.Row(c).Padding(24).Center().Children(func() {
 			ui.Spinner(c)
 			ui.Text(c, i18n.T("history.title")).
-				FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 		})
 	case len(items) == 0:
 		ui.Column(c).Padding(16, 16, 20, 16).Gap(6).Children(func() {
 			if len(a.Snippets.History) == 0 && len(a.Snippets.Items) == 0 {
 				ui.Text(c, i18n.T("history.emptyTitle")).
-					FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+					FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 				ui.Text(c, i18n.T("history.emptyHint")).
-					FontSize(style.FontSize(12)).TextColor(t.TextMuted).Wrap()
+					FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
 				return
 			}
 			ui.Text(c, i18n.T("history.noMatch")).
-				FontSize(style.FontSize(13)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
 		})
 	default:
 		ui.Scroll(c).MaxHeight(410).Children(func() {
@@ -175,7 +174,7 @@ func pickerList(c *ui.Context, a *workspace.State, t *ui.Theme, items []workspac
 					g := commandGroup(item, now)
 					if g != group {
 						group = g
-						ui.Text(c, g).FontSize(style.FontSize(10)).
+						ui.Text(c, g).FontSize(theme.FontSize(10)).
 							TextColor(t.TextMuted).Padding(8, 8, 3, 10)
 					}
 					commandItemRow(c, a, item, t, now)
@@ -185,7 +184,7 @@ func pickerList(c *ui.Context, a *workspace.State, t *ui.Theme, items []workspac
 	}
 }
 
-func commandItemRow(c *ui.Context, a *workspace.State, item workspace.CommandItem, t *ui.Theme, now time.Time) {
+func commandItemRow(c *ui.Context, a *state.State, item state.CommandItem, t *ui.Theme, now time.Time) {
 	display := a.CommandItemText(item)
 	row := ui.Column(c).Padding(7, 10).Gap(4).Radius(8)
 	hovered := row.Hovered()
@@ -201,16 +200,16 @@ func commandItemRow(c *ui.Context, a *workspace.State, item workspace.CommandIte
 			if s := assets.SVG(icon); s != nil {
 				ui.Icon(c, s).Size(12, 12).TextColor(color)
 			}
-			cmd := ui.Text(c, display).Font("monospace").FontSize(style.FontSize(13)).
+			cmd := ui.Text(c, display).Font("monospace").FontSize(theme.FontSize(13)).
 				SingleLine().Grow(1).MinWidth(0).Cursor(ui.CursorPointer)
 			cmd.Tooltip(display)
 			cmd.OnClick(func() { a.InsertCommandItem(item) })
 			if item.ExitCode != nil && *item.ExitCode != 0 {
 				ui.Text(c, fmt.Sprintf("exit %d", *item.ExitCode)).
-					FontSize(style.FontSize(11)).TextColor(t.Danger)
+					FontSize(theme.FontSize(11)).TextColor(t.Danger)
 			}
 			if when := commandTime(item.Ts, now); when != "" {
-				ui.Text(c, when).FontSize(style.FontSize(11)).
+				ui.Text(c, when).FontSize(theme.FontSize(11)).
 					TextColor(t.TextMuted).SingleLine()
 			}
 		})
@@ -224,7 +223,7 @@ func commandItemRow(c *ui.Context, a *workspace.State, item workspace.CommandIte
 				}
 			}
 			if meta != "" {
-				ui.Text(c, meta).FontSize(style.FontSize(11)).TextColor(t.TextMuted).
+				ui.Text(c, meta).FontSize(theme.FontSize(11)).TextColor(t.TextMuted).
 					SingleLine().Grow(1).MinWidth(0)
 			} else {
 				ui.Spacer(c)
@@ -254,9 +253,9 @@ func commandItemRow(c *ui.Context, a *workspace.State, item workspace.CommandIte
 			}
 		})
 		if item.Output != "" && a.Snippets.HistoryOpen[item.HistoryID] {
-			ui.Column(c).Background(ansi.Bg).Border(1, ansi.Border).Radius(6).
+			ui.Column(c).Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(6).
 				Padding(8).Children(func() {
-				widgets.TerminalOutput(c, item.Output, 140)
+				components.TerminalOutput(c, item.Output, 140)
 			})
 		}
 	})
@@ -269,7 +268,7 @@ func commandTextAction(c *ui.Context, t *ui.Theme, label string, color ui.Color,
 		action = action.Background(t.SurfacePressed)
 	}
 	action.Children(func() {
-		ui.Text(c, label).FontSize(style.FontSize(11)).TextColor(color)
+		ui.Text(c, label).FontSize(theme.FontSize(11)).TextColor(color)
 	})
 }
 
@@ -286,16 +285,16 @@ func commandIconAction(c *ui.Context, t *ui.Theme, icon, label string, color ui.
 	})
 }
 
-func filterCommandItems(items []workspace.CommandItem, query string, tab int) []workspace.CommandItem {
+func filterCommandItems(items []state.CommandItem, query string, tab int) []state.CommandItem {
 	q := strings.ToLower(strings.TrimSpace(query))
-	out := make([]workspace.CommandItem, 0, len(items))
+	out := make([]state.CommandItem, 0, len(items))
 	for _, item := range items {
 		switch tab {
-		case workspace.PickerTabFavorites:
+		case state.PickerTabFavorites:
 			if item.Source == "history" {
 				continue
 			}
-		case workspace.PickerTabHistory:
+		case state.PickerTabHistory:
 			if item.Source == "favorite" {
 				continue
 			}
@@ -312,7 +311,7 @@ func filterCommandItems(items []workspace.CommandItem, query string, tab int) []
 	return out
 }
 
-func commandGroup(item workspace.CommandItem, now time.Time) string {
+func commandGroup(item state.CommandItem, now time.Time) string {
 	if item.FavoriteID != "" {
 		return i18n.T("history.groupFavorites")
 	}

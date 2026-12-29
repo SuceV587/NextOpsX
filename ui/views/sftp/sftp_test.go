@@ -8,17 +8,17 @@ import (
 
 	sftppkg "nextopsx/domain/sftp"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func sftpTestApp() *workspace.State {
-	a := &workspace.State{Layout: workspace.LayoutState{SFTPOpen: true, SFTPWidth: 330}}
+func sftpTestApp() *state.State {
+	a := &state.State{Layout: state.LayoutState{SFTPOpen: true, SFTPWidth: 330}}
 	a.Selected = &hoststore.TreeNode{
 		ID: "h1", Name: "web-01", NodeType: "host", Protocol: "ssh",
 		Addr: "10.0.0.5", Port: 22, User: "root",
 	}
-	a.SFTP = workspace.SFTPState{
+	a.SFTP = state.SFTPState{
 		HostID: "h1", HostName: "web-01", Path: "/var/log",
 		SelectedRow: -1,
 		Entries: []sftppkg.Entry{
@@ -30,14 +30,14 @@ func sftpTestApp() *workspace.State {
 			RemotePath: "/var/log/report.pdf", Total: 100, Done: 40,
 			Status: string(sftppkg.TaskRunning),
 		}},
-		TaskTab: workspace.SFTPTasksRunning,
+		TaskTab: state.SFTPTasksRunning,
 	}
 	return a
 }
 
 func TestSFTPPanelRenders(t *testing.T) {
 	a := sftpTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	for _, want := range []string{
 		"SFTP", "/var/log", "nginx", "app.log",
 		"2.0 KB", "上一级", "刷新", "新建目录", "上传", "下载", "重命名", "删除",
@@ -51,7 +51,7 @@ func TestSFTPPanelRenders(t *testing.T) {
 
 func TestSFTPDrawerShortcut(t *testing.T) {
 	a := sftpTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	a.Layout.SFTPOpen = false
 	tt.Frame()
 	tt.Key(ui.Ctrl|ui.Shift, ui.KeyE)
@@ -67,7 +67,7 @@ func TestSFTPDrawerShortcut(t *testing.T) {
 func TestSFTPTaskPanel(t *testing.T) {
 	a := sftpTestApp()
 	a.SFTP.TaskPanelOpen = true
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	for _, want := range []string{
 		"传输任务", "进行中 (1)", "report.pdf", "上传", "传输中", "暂停", "取消",
 	} {
@@ -80,7 +80,7 @@ func TestSFTPTaskPanel(t *testing.T) {
 func TestSFTPDialogs(t *testing.T) {
 	a := sftpTestApp()
 	a.SFTP.NewFolderOpen = true
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	if !tt.HasText("新建目录") || !tt.HasText("位置：/var/log") {
 		t.Fatalf("new folder dialog missing: %q", tt.Texts())
 	}
@@ -105,7 +105,7 @@ func TestSFTPDialogs(t *testing.T) {
 func TestSFTPEmptyAndError(t *testing.T) {
 	a := sftpTestApp()
 	a.SFTP.Entries = nil
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	if !tt.HasText("目录为空") {
 		t.Fatalf("empty hint missing: %q", tt.Texts())
 	}
@@ -120,7 +120,7 @@ func TestSFTPEmptyAndError(t *testing.T) {
 func TestSFTPOperationErrorKeepsListing(t *testing.T) {
 	a := sftpTestApp()
 	a.SFTP.Err = "删除失败：permission denied"
-	tt := ui.NewTester(views.Shell(a), 1300, 800)
+	tt := ui.NewTester(shell.Shell(a), 1300, 800)
 	if !tt.HasText("app.log") || !tt.HasText("nginx") {
 		t.Fatalf("listing disappeared after an operation error: %q", tt.Texts())
 	}

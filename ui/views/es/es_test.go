@@ -8,26 +8,26 @@ import (
 
 	"nextopsx/domain/dbexec"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
-func esTestApp() *workspace.State {
-	a := &workspace.State{}
+func esTestApp() *state.State {
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{
 		ID: "e1", Name: "es-01", NodeType: "host", Protocol: "elasticsearch",
 		Addr: "10.0.0.11", Port: 9200, User: "elastic",
 	}
-	a.ES = workspace.ESState{
+	a.ES = state.ESState{
 		HostID: "e1", Label: "es-01 · 10.0.0.11:9200", IndexRow: 0, IndexPageRow: 0,
 		Indices:       []string{"logs-2024", "metrics-*"},
 		SelectedIndex: "logs-2024",
-		QueryDSL:      workspace.ESDefaultDSL,
+		QueryDSL:      state.ESDefaultDSL,
 		QueryResult: &dbexec.Result{
 			Columns: []string{"_id", "message"},
 			Rows:    [][]any{{"1", "hello"}, {"2", "world"}},
 		},
-		Info: []workspace.ESMetric{
+		Info: []state.ESMetric{
 			{Name: "cluster_name", Value: "prod"},
 			{Name: "status", Value: "green"},
 		},
@@ -39,7 +39,7 @@ func esTestApp() *workspace.State {
 
 func TestESPanelRenders(t *testing.T) {
 	a := esTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"ES", "索引 (2)", "刷新索引", "上一页", "第 1 页", "下一页", "每页 20",
 		"logs-2024", "metrics-*", "DSL 查询", "集群信息",
@@ -54,7 +54,7 @@ func TestESPanelRenders(t *testing.T) {
 
 func TestESRefreshIconInIndexHeader(t *testing.T) {
 	a := esTestApp()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	title, ok := tt.Find("索引 (2)")
 	if !ok {
 		t.Fatalf("index header not found: %q", tt.Texts())
@@ -88,7 +88,7 @@ func TestESIndexListSelection(t *testing.T) {
 	a.ES.SelectedIndex = ""
 	a.ES.IndexRow = -1
 	a.ES.IndexPageRow = -1
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if err := tt.Click("metrics-*"); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestESIndexPager(t *testing.T) {
 	a.ES.IndexRow = -1
 	a.ES.IndexPageRow = -1
 	a.ES.Page = 0
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("idx-00") || tt.HasText("idx-20") {
 		t.Fatalf("page 1 = %q", tt.Texts())
 	}
@@ -141,7 +141,7 @@ func TestESQueryValidationInline(t *testing.T) {
 	a := esTestApp()
 	a.ES.SelectedIndex = ""
 	a.ESRunQuery()
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	if !tt.HasText("请先选择索引") {
 		t.Fatalf("validation error missing: %q", tt.Texts())
 	}
@@ -150,7 +150,7 @@ func TestESQueryValidationInline(t *testing.T) {
 func TestESInfoAndEmptySelection(t *testing.T) {
 	a := esTestApp()
 	a.ES.MainTab = 1
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{"集群信息", "刷新", "cluster_name", "prod", "status"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())

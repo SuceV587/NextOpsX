@@ -9,13 +9,13 @@ import (
 	"nextopsx/i18n"
 	configstore "nextopsx/store/config"
 	logsstore "nextopsx/store/logs"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
 func TestSettingsModelShowsProviders(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsModel
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsModel
 	a.Settings.Providers = []configstore.AIProvider{
 		{ID: "p1", Name: "默认供应商", Protocol: "openai", Model: "deepseek-chat", IsDefault: true},
 		{ID: "p2", Name: "备用 Claude", Protocol: "claude", Model: "claude-sonnet-5"},
@@ -24,7 +24,7 @@ func TestSettingsModelShowsProviders(t *testing.T) {
 	a.Settings.Draft = a.Settings.Providers[0]
 	a.Settings.Draft.APIKey = "sk-x"
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"设置", "模型", "新建供应商", "供应商 (2)",
 		"默认供应商", "openai · deepseek-chat", "备用 Claude", "claude · claude-sonnet-5",
@@ -40,14 +40,14 @@ func TestSettingsModelShowsProviders(t *testing.T) {
 }
 
 func TestSettingsGeneralSection(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
+	a := &state.State{View: state.ViewSettings}
 	a.Settings.Theme = "dark"
-	a.Settings.ThemeIndex = workspace.ThemeIndex("dark")
+	a.Settings.ThemeIndex = state.ThemeIndex("dark")
 	a.Settings.Scale = 100
-	a.Settings.ScaleIndex = workspace.ScaleIndex(100)
+	a.Settings.ScaleIndex = state.ScaleIndex(100)
 	a.Settings.DataDir = "/tmp/nextopsx-data"
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{"通用", "主题", "深色", "界面缩放", "125%", "数据目录", "/tmp/nextopsx-data"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -67,9 +67,9 @@ func TestSettingsGeneralSection(t *testing.T) {
 }
 
 func TestSettingsAuditSection(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsAudit
-	a.Audit = workspace.AuditState{
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsAudit
+	a.Audit = state.AuditState{
 		Logs: []logsstore.CallLog{
 			{
 				ID: "l1", SessionID: "s1", Ts: 1700000000, Component: "model",
@@ -88,7 +88,7 @@ func TestSettingsAuditSection(t *testing.T) {
 		Selected: 1,
 	}
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"审计", "刷新", "调用", "模型", "工具",
 		"llm", "OpenAI", "execute_command", "SSH", "成功", "失败",
@@ -101,13 +101,13 @@ func TestSettingsAuditSection(t *testing.T) {
 }
 
 func TestSettingsPolicySection(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsPolicy
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsPolicy
 	a.Policy.Loaded = true
 	a.Policy.EnableAuto = true
 	a.Policy.ReadOnly = "df -h\nfree -m"
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"审批", "自动放行只读命令", "只读白名单",
 		"清空（使用内置默认）", "保存",
@@ -119,11 +119,11 @@ func TestSettingsPolicySection(t *testing.T) {
 }
 
 func TestSettingsNewProviderDraft(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsModel
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsModel
 	a.NewAIProvider()
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{"新建供应商", "新供应商", "openai", "保存", "取消"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q in %q", want, tt.Texts())
@@ -136,15 +136,15 @@ func TestSettingsNewProviderDraft(t *testing.T) {
 
 func TestLanguageSwitchRendersEnglish(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsGeneral
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsGeneral
 	a.Settings.Theme = "system"
 	a.Settings.Scale = 100
 	a.Settings.Language = "en-US"
 	a.Settings.LanguageIndex = 1
 	i18n.SetLanguage(i18n.EnUS)
 
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"Settings", "General", "Language", "Theme", "System", "UI scale", "Data",
 	} {
@@ -169,10 +169,10 @@ func TestLanguageSwitchRendersEnglish(t *testing.T) {
 }
 
 func TestSettingsAboutSection(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsAbout
-	a.Settings.About = workspace.AboutState{Version: "0.1.0", Enabled: false}
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsAbout
+	a.Settings.About = state.AboutState{Version: "0.1.0", Enabled: false}
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"关于", "版本", "0.1.0", "自动更新", "当前构建或安装方式不支持自动更新",
 	} {
@@ -186,13 +186,13 @@ func TestSettingsAboutSection(t *testing.T) {
 }
 
 func TestSettingsAboutUpdateAvailable(t *testing.T) {
-	a := &workspace.State{View: workspace.ViewSettings}
-	a.Settings.Tab = workspace.SettingsAbout
-	a.Settings.About = workspace.AboutState{
+	a := &state.State{View: state.ViewSettings}
+	a.Settings.Tab = state.SettingsAbout
+	a.Settings.About = state.AboutState{
 		Version: "0.1.0", Enabled: true, Checked: true,
 		Available: true, Latest: "0.2.0", Notes: "修复若干问题",
 	}
-	tt := ui.NewTester(views.Shell(a), 1300, 900)
+	tt := ui.NewTester(shell.Shell(a), 1300, 900)
 	for _, want := range []string{
 		"发现新版本 0.2.0", "下载并安装", "更新说明", "修复若干问题",
 	} {
@@ -207,12 +207,12 @@ func TestSettingsAboutUpdateAvailable(t *testing.T) {
 func TestShellEnglishHasNoChinese(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 	i18n.SetLanguage(i18n.EnUS)
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Settings.Language = "en-US"
 	a.Settings.LanguageIndex = 1
 	a.Settings.Theme = "system"
 	a.Settings.Scale = 100
-	tt := ui.NewTester(views.Shell(a), 1200, 800)
+	tt := ui.NewTester(shell.Shell(a), 1200, 800)
 	for _, text := range tt.Texts() {
 		for _, r := range text {
 			if unicode.Is(unicode.Han, r) {

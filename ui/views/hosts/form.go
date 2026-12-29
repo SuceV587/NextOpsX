@@ -7,20 +7,20 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
-	"nextopsx/ui/style"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
 // Dialogs renders the asset form, rename/move dialogs and the delete
 // confirmation. They are overlays, so they can be built after the shell.
-func Dialogs(c *ui.Context, a *workspace.State) {
+func Dialogs(c *ui.Context, a *state.State) {
 	hostFormDialog(c, a)
 	renameDialog(c, a)
 	moveDialog(c, a)
 	deleteDialog(c, a)
 }
 
-func hostFormDialog(c *ui.Context, a *workspace.State) {
+func hostFormDialog(c *ui.Context, a *state.State) {
 	f := &a.Hosts.Form
 	if f.IsFolder {
 		ui.Modal(c, &f.Open, func() {
@@ -33,7 +33,7 @@ func hostFormDialog(c *ui.Context, a *workspace.State) {
 						Placeholder(i18n.T("hosts.form.namePlaceholder"))
 				})
 				if f.Err != "" {
-					ui.Text(c, f.Err).FontSize(style.FontSize(13)).TextColor(t.Danger).Wrap()
+					ui.Text(c, f.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
 				}
 				ui.Divider(c)
 				formFooter(c, a, t, f, false, a.CloseHostForm)
@@ -62,7 +62,7 @@ func hostFormDialog(c *ui.Context, a *workspace.State) {
 	})
 }
 
-func hostFormHeader(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.HostForm) {
+func hostFormHeader(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm) {
 	title := i18n.T("hosts.form.title.new")
 	switch {
 	case f.IsFolder:
@@ -71,19 +71,19 @@ func hostFormHeader(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 		title = i18n.T("hosts.form.title.edit")
 	}
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, title).FontSize(style.FontSize(17)).Bold()
+		ui.Text(c, title).FontSize(theme.FontSize(17)).Bold()
 		ui.Text(c, i18n.Tf("hosts.form.location", a.HostFormParentLabel())).
-			FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 	})
 }
 
-func protocolPicker(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.HostForm) {
+func protocolPicker(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm) {
 	ui.Column(c).Fill().MinWidth(0).MinHeight(0).Gap(8).Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, i18n.T("hosts.form.chooseProtocol")).
-				FontSize(style.FontSize(13)).Bold()
+				FontSize(theme.FontSize(13)).Bold()
 			ui.Text(c, i18n.T("hosts.form.protocolHint")).
-				FontSize(style.FontSize(11)).TextColor(t.TextMuted).SingleLine()
+				FontSize(theme.FontSize(11)).TextColor(t.TextMuted).SingleLine()
 		})
 		columns := 3
 		if w, _ := c.Size(); w >= 1400 {
@@ -104,8 +104,8 @@ func protocolPicker(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 	})
 }
 
-func protocolCard(c *ui.Context, a *workspace.State, t *ui.Theme,
-	f *workspace.HostForm, opt workspace.ProtocolOption) {
+func protocolCard(c *ui.Context, a *state.State, t *ui.Theme,
+	f *state.HostForm, opt state.ProtocolOption) {
 	selected := strings.EqualFold(f.Protocol, opt.Value)
 	card := ui.ButtonBase(c).Padding(10).Radius(8).Gap(10).AlignItems(ui.Center).
 		Border(1, t.Border).Cursor(ui.CursorPointer).
@@ -120,16 +120,16 @@ func protocolCard(c *ui.Context, a *workspace.State, t *ui.Theme,
 			ui.Image(c, b).Size(28, 28)
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-			ui.Text(c, opt.Label).FontSize(style.FontSize(14)).Bold()
+			ui.Text(c, opt.Label).FontSize(theme.FontSize(14)).Bold()
 			if opt.Summary != "" {
-				ui.Text(c, opt.Summary).FontSize(style.FontSize(11)).
+				ui.Text(c, opt.Summary).FontSize(theme.FontSize(11)).
 					TextColor(t.TextMuted).Wrap()
 			}
 		})
 	})
 }
 
-func hostFormDrawer(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.HostForm) {
+func hostFormDrawer(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm) {
 	ui.Column(c).Absolute().Right(0).Top(0).Bottom(0).Width(600).
 		Background(t.Background).BorderWidth(0, 0, 0, 1).BorderColor(t.Border).
 		Shadow(-10, 0, 30, 0, ui.RGBA(0, 0, 0, 0.28)).
@@ -139,7 +139,7 @@ func hostFormDrawer(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 				ui.Image(c, b).Size(24, 24)
 			}
 			ui.Text(c, a.HostProtocolLabel(f.Protocol)).
-				FontSize(style.FontSize(15)).Bold()
+				FontSize(theme.FontSize(15)).Bold()
 		})
 		ui.Divider(c)
 		ui.Scroll(c).Grow(1).Children(func() {
@@ -152,7 +152,7 @@ func hostFormDrawer(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 	})
 }
 
-func hostFormFields(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.HostForm) {
+func hostFormFields(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm) {
 	nameInput := func() {
 		c.Key("host-form-name")
 		ui.TextInput(c, &f.Name).Grow(1).Label(i18n.T("hosts.form.name")).
@@ -237,7 +237,7 @@ func hostFormFields(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 		})
 		if f.EditingID != "" {
 			ui.Text(c, i18n.T("hosts.form.editKeepHint")).
-				FontSize(style.FontSize(12)).TextColor(t.TextMuted).Padding(0, 0, 0, 100)
+				FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Padding(0, 0, 0, 100)
 		}
 	}
 
@@ -279,7 +279,7 @@ func hostFormFields(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 		}
 	})
 	ui.Text(c, i18n.T("hosts.form.autoApproveHint")).
-		FontSize(style.FontSize(12)).TextColor(t.TextMuted).Wrap().Padding(0, 0, 0, 100)
+		FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap().Padding(0, 0, 0, 100)
 
 	if f.TestMsg != "" {
 		color := t.TextMuted
@@ -288,18 +288,18 @@ func hostFormFields(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace
 		} else if !strings.HasPrefix(f.TestMsg, i18n.T("hosts.test.testingPrefix")) {
 			color = t.Danger
 		}
-		ui.Text(c, f.TestMsg).FontSize(style.FontSize(13)).TextColor(color).Wrap().
+		ui.Text(c, f.TestMsg).FontSize(theme.FontSize(13)).TextColor(color).Wrap().
 			Padding(0, 0, 0, 100)
 	}
 	if f.Err != "" {
-		ui.Text(c, f.Err).FontSize(style.FontSize(13)).TextColor(t.Danger).Wrap()
+		ui.Text(c, f.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
 	}
 }
 
 // secretField renders a password input with an eye toggle inside its right
 // edge. Mygo hides a password per frame, so the toggle changes only how the
 // value is drawn, never the value itself.
-func secretField(c *ui.Context, t *ui.Theme, f *workspace.HostForm,
+func secretField(c *ui.Context, t *ui.Theme, f *state.HostForm,
 	label, placeholder string) {
 	ui.Box(c).Grow(1).Children(func() {
 		pad := t.Space(1.5)
@@ -337,7 +337,7 @@ func secretField(c *ui.Context, t *ui.Theme, f *workspace.HostForm,
 
 func formRow(c *ui.Context, t *ui.Theme, label string, build func()) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).Width(100).FontSize(style.FontSize(13)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, label).Width(100).FontSize(theme.FontSize(13)).TextColor(t.TextMuted).SingleLine()
 		build()
 	})
 }
@@ -346,7 +346,7 @@ func formRow(c *ui.Context, t *ui.Theme, label string, build func()) {
 // controls line up between rows.
 func formField(c *ui.Context, t *ui.Theme, label string, build func()) {
 	ui.Row(c).Grow(1).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).Width(100).FontSize(style.FontSize(13)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, label).Width(100).FontSize(theme.FontSize(13)).TextColor(t.TextMuted).SingleLine()
 		build()
 	})
 }
@@ -358,7 +358,7 @@ func formPair(c *ui.Context, left, right func()) {
 	})
 }
 
-func formFooter(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.HostForm,
+func formFooter(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm,
 	canTest bool, onCancel func()) {
 	ui.Row(c).AlignItems(ui.Center).Children(func() {
 		if canTest {
@@ -381,11 +381,11 @@ func formFooter(c *ui.Context, a *workspace.State, t *ui.Theme, f *workspace.Hos
 	})
 }
 
-func renameDialog(c *ui.Context, a *workspace.State) {
+func renameDialog(c *ui.Context, a *state.State) {
 	ui.Modal(c, &a.Hosts.RenameOpen, func() {
 		t := c.Theme()
 		ui.Column(c).Width(420).Padding(18).Gap(10).Children(func() {
-			ui.Text(c, i18n.T("hosts.form.renameTitle")).FontSize(style.FontSize(16)).Bold()
+			ui.Text(c, i18n.T("hosts.form.renameTitle")).FontSize(theme.FontSize(16)).Bold()
 			c.Key("host-rename-name")
 			ui.TextInput(c, &a.Hosts.RenameName).Label(i18n.T("hosts.form.newName")).Grow(1)
 			ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
@@ -393,19 +393,19 @@ func renameDialog(c *ui.Context, a *workspace.State) {
 				ui.PrimaryButton(c, i18n.T("hosts.form.save")).OnClick(a.SaveRename)
 			})
 			if a.Hosts.Err != "" {
-				ui.Text(c, a.Hosts.Err).FontSize(style.FontSize(13)).TextColor(t.Danger).Wrap()
+				ui.Text(c, a.Hosts.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
 			}
 		})
 	})
 }
 
-func moveDialog(c *ui.Context, a *workspace.State) {
+func moveDialog(c *ui.Context, a *state.State) {
 	ui.Modal(c, &a.Hosts.MoveOpen, func() {
 		t := c.Theme()
 		ui.Column(c).Width(460).Padding(18).Gap(8).Children(func() {
-			ui.Text(c, i18n.T("hosts.form.moveTitle")).FontSize(style.FontSize(16)).Bold()
+			ui.Text(c, i18n.T("hosts.form.moveTitle")).FontSize(theme.FontSize(16)).Bold()
 			ui.Text(c, i18n.T("hosts.form.moveHint")).
-				FontSize(style.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
 			ui.Scroll(c).MaxHeight(300).Children(func() {
 				ui.Column(c).Gap(4).Children(func() {
 					ui.Button(c, i18n.T("hosts.root")).OnClick(func() { a.MoveNodeTo("") })
@@ -419,13 +419,13 @@ func moveDialog(c *ui.Context, a *workspace.State) {
 				ui.Button(c, i18n.T("hosts.form.cancel")).OnClick(func() { a.Hosts.MoveOpen = false })
 			})
 			if a.Hosts.Err != "" {
-				ui.Text(c, a.Hosts.Err).FontSize(style.FontSize(13)).TextColor(t.Danger).Wrap()
+				ui.Text(c, a.Hosts.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
 			}
 		})
 	})
 }
 
-func deleteDialog(c *ui.Context, a *workspace.State) {
+func deleteDialog(c *ui.Context, a *state.State) {
 	title := i18n.T("hosts.form.deleteHostTitle")
 	message := i18n.Tf("hosts.form.deleteHostMessage", a.Hosts.DeleteName)
 	if a.Hosts.DeleteIsFolder {

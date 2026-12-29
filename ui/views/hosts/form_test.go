@@ -10,8 +10,8 @@ import (
 	"nextopsx/i18n"
 	"nextopsx/service/backend"
 	hoststore "nextopsx/store/hosts"
-	"nextopsx/ui/views"
-	"nextopsx/ui/workspace"
+	"nextopsx/ui/shell"
+	"nextopsx/ui/state"
 )
 
 type viewUpdater struct{ ch chan func() }
@@ -37,8 +37,8 @@ func pumpView(t *testing.T, u *viewUpdater, cond func() bool) {
 }
 
 func TestHostFormDialogRenders(t *testing.T) {
-	a := &workspace.State{}
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	a := &state.State{}
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	if !tt.HasText("新建资产") {
 		t.Fatalf("empty state missing new-host action: %q", tt.Texts())
 	}
@@ -69,10 +69,10 @@ func TestHostFormDialogRenders(t *testing.T) {
 }
 
 func TestHostFormTypingBindsFields(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
 	a.SelectHostProtocol("ssh")
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	tt.Frame()
 
 	typeInto := func(label, text string) {
@@ -93,11 +93,11 @@ func TestHostFormTypingBindsFields(t *testing.T) {
 }
 
 func TestHostFormSecretIsMasked(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
 	a.SelectHostProtocol("ssh")
 	a.Hosts.Form.Secret = "s3cret!"
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	tt.Frame()
 
 	label, ok := tt.Find("凭据")
@@ -132,10 +132,10 @@ func TestHostFormSecretIsMasked(t *testing.T) {
 }
 
 func TestHostFormSecretVisibilityToggle(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
 	a.SelectHostProtocol("ssh")
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	tt.Frame()
 
 	r, ok := tt.Find("凭据")
@@ -188,14 +188,14 @@ func TestCreateHostThroughFormUI(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(b.Close)
-	a, err := workspace.New(b)
+	a, err := state.New(b)
 	if err != nil {
 		t.Fatal(err)
 	}
 	u := &viewUpdater{ch: make(chan func(), 128)}
 	a.Attach(u)
 
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	if err := tt.Click("新建资产"); err != nil {
 		t.Fatal(err)
 	}
@@ -233,10 +233,10 @@ func TestCreateHostThroughFormUI(t *testing.T) {
 }
 
 func TestHostFormValidationMessage(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
 	a.SelectHostProtocol("ssh")
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
@@ -247,14 +247,14 @@ func TestHostFormValidationMessage(t *testing.T) {
 }
 
 func TestHostFormProtocolParams(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
 	a.SelectHostProtocol("mysql")
 	if a.Hosts.Form.Port != "3306" {
 		t.Fatalf("mysql default port = %q", a.Hosts.Form.Port)
 	}
 
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	for _, want := range []string{"数据库", "地址"} {
 		if !tt.HasText(want) {
 			t.Errorf("mysql form missing %q in %q", want, tt.Texts())
@@ -283,10 +283,10 @@ func TestHostFormProtocolParams(t *testing.T) {
 }
 
 func TestFolderActionsAndDialogs(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Selected = &hoststore.TreeNode{ID: "f1", Name: "prod", NodeType: "folder"}
 	a.Roots = []hoststore.TreeNode{{ID: "f1", Name: "prod", NodeType: "folder"}}
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	if !tt.HasText("从右键菜单新建资产") {
 		t.Fatalf("folder hint missing: %q", tt.Texts())
 	}
@@ -306,14 +306,14 @@ func TestFolderActionsAndDialogs(t *testing.T) {
 }
 
 func TestEditHostFormAndDeleteDialog(t *testing.T) {
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Roots = []hoststore.TreeNode{{
 		ID: "h1", Name: "web-01", NodeType: "host", Addr: "10.0.0.5",
 		Port: 22, User: "root", AuthType: "password", Protocol: "ssh",
 		AutoApprove: "inherit",
 	}}
 	a.Selected = &a.Roots[0]
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	if err := tt.RightClick("web-01"); err != nil {
 		t.Fatal(err)
 	}
@@ -356,11 +356,11 @@ func TestEditHostFormAndDeleteDialog(t *testing.T) {
 func TestHostFormEnglishLabels(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
 	i18n.SetLanguage(i18n.EnUS)
-	a := &workspace.State{}
+	a := &state.State{}
 	a.Settings.Language = "en-US"
 	a.Settings.LanguageIndex = 1
 	a.OpenNewHostForm()
-	tt := ui.NewTester(views.Shell(a), 1000, 800)
+	tt := ui.NewTester(shell.Shell(a), 1000, 800)
 	tt.Frame()
 	for _, want := range []string{"Choose a protocol", "Linux", "Windows", "Cancel"} {
 		if !tt.HasText(want) {
@@ -391,9 +391,9 @@ func TestHostFormEnglishLabels(t *testing.T) {
 func TestProtocolPickerOpensDefaults(t *testing.T) {
 	i18n.SetLanguage(i18n.ZhCN)
 	t.Cleanup(func() { i18n.SetLanguage(i18n.ZhCN) })
-	a := &workspace.State{}
+	a := &state.State{}
 	a.OpenNewHostForm()
-	tt := ui.NewTester(views.Shell(a), 1000, 900)
+	tt := ui.NewTester(shell.Shell(a), 1000, 900)
 	tt.Frame()
 	if err := tt.Click("MySQL"); err != nil {
 		t.Fatal(err)

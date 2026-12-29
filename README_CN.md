@@ -178,8 +178,7 @@ git config core.hooksPath .githooks
 
 ```text
 cmd/nextopsx       组合根：窗口、菜单、托盘与图标
-ui/workspace       UI 状态与动作（ViewModel），不渲染、不直接做 I/O
-ui/views           窗口布局（Shell）与功能面板
+ui/shell           窗口骨架：组合根、页签、主题应用与协议路由
 ui/views/ai        智能运维面板
 ui/views/db        数据库工作台
 ui/views/redis     Redis 面板
@@ -189,12 +188,13 @@ ui/views/hosts     资产树、表单与欢迎页
 ui/views/terminal  终端补全与命令历史面板
 ui/views/winrm     WinRM 控制台
 ui/views/settings  设置页各分区
-ui/views/result    通用结果网格
-ui/markdown        原生 Markdown 渲染
-ui/ansi            ANSI SGR 解析与终端配色
-ui/style           界面缩放
-ui/widgets         共享状态文本与终端输出
-ui/assets          内嵌图标资源
+ui/state           UI 状态与动作（ViewModel），不渲染、不直接做 I/O
+ui/components      跨功能共享控件：状态文本、图标按钮、终端输出、结果网格
+ui/primitives/markdown  原生 Markdown 渲染
+ui/primitives/ansi      ANSI SGR 解析
+ui/primitives/text      文本截断与日志尾部裁剪
+ui/theme           主题、界面缩放与终端配色
+ui/assets          内嵌图标资源（icons/ 为 UI 图形，protocols/ 为协议与品牌图标）
 i18n               zh-CN / en-US 字符串目录
 service/backend    功能服务组合根
 service/hosts      资产、目录与连接测试
