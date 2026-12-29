@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.nextopsx.app</id>
+  <name>NextOpsX</name>
+  <summary>Ops workbench for hosts, databases and AI assistance</summary>
+  <developer id="dev.nextopsx">
+    <name>NextOpsX</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>
+      NextOpsX is a desktop operations workbench: manage hosts over SSH and
+      WinRM, browse files with SFTP, work with SQL databases, Redis and
+      Elasticsearch, and run commands with an AI assistant.
+    </p>
+  </description>
+  <launchable type="desktop-id">dev.nextopsx.app.desktop</launchable>
+  <url type="homepage">https://github.com/chenph-dev/NextOpsX</url>
+  <url type="bugtracker">https://github.com/chenph-dev/NextOpsX/issues</url>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.2.3" date="2026-12-29"/>
+  </releases>
+</component>

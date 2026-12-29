@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NextOpsX
+Comment=Ops workbench: SSH, SFTP, databases, AI assistant
+Exec=nextopsx
+Icon=dev.nextopsx.app
+Terminal=false
+Categories=Utility;
+StartupWMClass=nextopsx

@@ -8,3 +8,6 @@ mygo-update.key
 /docs/
 
 __debug_bin*
+
+/flatpak-build/
+/.flatpak-builder/

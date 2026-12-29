@@ -51,3 +51,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform "${{ matrix.platform }}" -upload
+
+  flatpak:
+    needs: draft-release
+    name: Flatpak (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-24.04 }
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check version matches the tag
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || {
+            echo "mygo.json version is $version but the tag is $GITHUB_REF_NAME" >&2
+            exit 1
+          }
+      - name: Install flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Install runtime, SDK and Go extension
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.gnome.Platform//51 org.gnome.Sdk//51 \
+            org.freedesktop.Sdk.Extension.golang//26.08
+      - name: Build bundle and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
+          flatpak-builder --user --repo=repo --force-clean --disable-rofiles-fuse \
+            build-dir flatpak/dev.nextopsx.app.yml
+          bundle="NextOpsX-${version}-linux-${{ matrix.arch }}.flatpak"
+          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+            repo "$bundle" dev.nextopsx.app
+          gh release upload "$GITHUB_REF_NAME" "$bundle" --clobber
