@@ -87,6 +87,7 @@ jobs:
         run: |
           version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
           flatpak-builder --user --repo=repo --force-clean --disable-rofiles-fuse \
+            --default-branch=stable \
             build-dir flatpak/dev.nextopsx.app.yml
           bundle="NextOpsX-${version}-linux-${{ matrix.arch }}.flatpak"
           flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
