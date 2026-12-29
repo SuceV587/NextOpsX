@@ -11,3 +11,4 @@ __debug_bin*
 
 /flatpak-build/
 /.flatpak-builder/
+/.openidea/
