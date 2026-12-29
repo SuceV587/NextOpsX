@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5 - 2026-12-29
+
+发布打包更新：
+
+- Flatpak 发布产物显式使用 `stable` 分支，并新增 `flatpak-release.json` 发布清单（含各架构 bundle 的校验和、OSTree commit、运行时信息）
+- 优化 Flatpak 打包与产物上传流程
+
 ## 0.2.4 - 2026-12-29
 
 打包与结构更新：

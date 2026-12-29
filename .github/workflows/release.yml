@@ -82,14 +82,59 @@ jobs:
           flatpak install --user -y --noninteractive flathub \
             org.gnome.Platform//51 org.gnome.Sdk//51 \
             org.freedesktop.Sdk.Extension.golang//26.08
-      - name: Build bundle and upload
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build bundle
+        id: bundle
         run: |
           version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
           flatpak-builder --user --repo=repo --force-clean --disable-rofiles-fuse \
             build-dir flatpak/dev.nextopsx.app.yml
           bundle="NextOpsX-${version}-linux-${{ matrix.arch }}.flatpak"
           flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-            repo "$bundle" dev.nextopsx.app
-          gh release upload "$GITHUB_REF_NAME" "$bundle" --clobber
+            repo "$bundle" dev.nextopsx.app stable
+          echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
+      - name: Upload bundle to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "${{ steps.bundle.outputs.bundle }}" --clobber
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: ${{ steps.bundle.outputs.bundle }}
+          if-no-files-found: error
+
+  flatpak-manifest:
+    needs: flatpak
+    name: Flatpak release manifest
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check version matches the tag
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || {
+            echo "mygo.json version is $version but the tag is $GITHUB_REF_NAME" >&2
+            exit 1
+          }
+      - name: Install Flatpak and OSTree tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak ostree
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flatpak-*
+          path: flatpak-bundles
+          merge-multiple: true
+      - name: Generate release manifest
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
+          python3 flatpak/make-release-manifest.py \
+            --app-id dev.nextopsx.app \
+            --version "$version" \
+            --revision "$(git rev-parse HEAD)" \
+            --output flatpak-release.json \
+            flatpak-bundles/*.flatpak
+      - name: Upload manifest to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" flatpak-release.json --clobber
