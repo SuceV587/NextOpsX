@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4 - 2026-12-29
+
+打包与结构更新：
+
+- 新增 Flatpak 打包：Linux 发布产物增加 x86_64 与 aarch64 单文件 `.flatpak` bundle
+- 应用标识统一为 `dev.nextopsx.app`
+- 内部 `ui` 目录按职责重整（shell / views / state / components / primitives / theme），界面行为不变
+
 ## 0.2.3 - 2026-11-27
 
 工作台与智能运维体验更新：
