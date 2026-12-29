@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6 - 2026-12-29
+
+Flatpak 修复：
+
+- 修复 Flatpak 版本打开 SSH 终端报 `libghostty-vt.so` 缺失的问题：打包时附带各架构的 `libghostty-vt.so`
+- Flatpak 构建启用生产模式并关闭开发模式检查器
+
 ## 0.2.5 - 2026-12-29
 
 发布打包更新：
